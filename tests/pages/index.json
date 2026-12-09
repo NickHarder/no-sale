@@ -3,6 +3,7 @@
     "fileName": "implausible-typical-price.html",
     "address": "https://www.amazon.com/dp/B0HQ6189YS",
     "savedAt": "2026-12-09T22:20:00Z",
+    "kind": "product",
     "hasSale": true,
     "shows": "Earbuds at $19.97 beside a \"Typical price\" of $199.99, -90% (the audit's DQ-01)"
   },
@@ -10,6 +11,7 @@
     "fileName": "two-price-blocks.html",
     "address": "https://www.amazon.com/dp/B0CNY1YVDD",
     "savedAt": "2026-12-09T22:20:00Z",
+    "kind": "product",
     "hasSale": true,
     "shows": "Two price blocks, the \"Used\" row hidden, -50% and -55%, struck-through prices in the size choices (ARCH-02)"
   },
@@ -17,6 +19,7 @@
     "fileName": "new-condition-price.html",
     "address": "https://www.amazon.com/dp/B089TQ82WT",
     "savedAt": "2026-12-09T22:25:00Z",
+    "kind": "product",
     "hasSale": true,
     "shows": "A \"New Condition Price\" label instead of \"List Price\", -5%, on a product whose search card showed no sale"
   },
@@ -24,6 +27,7 @@
     "fileName": "no-sale-other-layout.html",
     "address": "https://www.amazon.com/dp/B0HJYKTDN7",
     "savedAt": "2026-12-09T22:25:00Z",
+    "kind": "product",
     "hasSale": false,
     "shows": "No sale, and a price block the rules do not know (#corePrice_desktop, \"See All Buying Options\"): left exactly as sent (DQ-05)"
   },
@@ -31,7 +35,16 @@
     "fileName": "limited-time-deal.html",
     "address": "https://www.amazon.com/dp/B0HDVVDGZW",
     "savedAt": "2026-12-09T22:45:00Z",
+    "kind": "product",
     "hasSale": true,
     "shows": "A \"Limited time deal\" badge from Amazon's deals page, beside Amazon's Choice, which is not a sale (EV-09)"
+  },
+  {
+    "fileName": "search-air-fryer.html",
+    "address": "https://www.amazon.com/s?k=air%20fryer",
+    "savedAt": "2026-12-09T17:10:00Z",
+    "kind": "search",
+    "hasSale": true,
+    "shows": "16 search results: 14 with a struck-through \"List:\" or \"Typical:\" price, 6 deal badges, an \"Overall Pick\", 2 cards with no sale (EV-10)"
   }
 ]

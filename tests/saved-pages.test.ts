@@ -48,8 +48,12 @@ describe("the saved pages", () => {
         expect(pageHtml).not.toMatch(/<script/i);
       });
 
-      it("was saved from an Amazon product address", () => {
-        expect(savedPage.address).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}$/);
+      it("was saved from an Amazon product or search address", () => {
+        const addressPattern =
+          savedPage.kind === "product"
+            ? /^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}$/
+            : /^https:\/\/www\.amazon\.com\/s\?k=[^&]+$/;
+        expect(savedPage.address).toMatch(addressPattern);
       });
     });
   }
