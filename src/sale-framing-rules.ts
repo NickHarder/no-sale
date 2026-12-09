@@ -7,7 +7,15 @@
  * pages. Every rule ends with a guard, `:not(:has(.priceToPay))`, so it can never hide an element
  * that holds the price paid, and the rules of the price block apply only to a block whose price
  * paid is there: a block Amazon has changed is left as it was, its framing showing (fail open).
+ * Every rule also starts with `html:not([data-no-sale-off])`, so the switch turns them all off: the
+ * content script puts that mark on the page only when the shopper has switched No Sale off.
  */
+
+/** The mark the content script puts on Amazon's page, and only while No Sale is switched off. */
+export const SWITCHED_OFF_ATTRIBUTE = "data-no-sale-off";
+
+/** The start of every rule: the page carries no switched-off mark. */
+const WHILE_SWITCHED_ON = `html:not([${SWITCHED_OFF_ATTRIBUTE}])`;
 
 /** One rule: a selector of sale framing to hide, and why it is there. */
 export interface SaleFramingRule {
@@ -20,10 +28,10 @@ export interface SaleFramingRule {
 const NEVER_THE_PRICE_PAID = ":not(:has(.priceToPay))";
 
 /** A price block of a product page whose price paid is there; a page may hold several (ARCH-02). */
-const RECOGNISED_PRICE_BLOCK = "#corePriceDisplay_desktop_feature_div:has(.priceToPay)";
+const RECOGNISED_PRICE_BLOCK = `${WHILE_SWITCHED_ON} #corePriceDisplay_desktop_feature_div:has(.priceToPay)`;
 
 /** The size, colour and style choices: Amazon's older picker and its newer inline one. */
-const SIZE_AND_COLOUR_CHOICES = ":is(#twister, #twister-plus-inline-twister)";
+const SIZE_AND_COLOUR_CHOICES = `${WHILE_SWITCHED_ON} :is(#twister, #twister-plus-inline-twister)`;
 
 /** A struck-through price, as Amazon marks one. */
 const STRUCK_THROUGH_PRICE = ".a-text-price[data-a-strike='true']";
@@ -49,7 +57,7 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
   },
   {
     name: "struck-price-in-carousels",
-    selector: `[id^='sims-simsContainer_feature_div'] ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
+    selector: `${WHILE_SWITCHED_ON} [id^='sims-simsContainer_feature_div'] ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
     reason:
       "The struck-through price of each card in the similar-items carousels (ARCH-07, DV-03).",
   },

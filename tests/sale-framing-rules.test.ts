@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   pageHasSaleFraming,
   SALE_FRAMING_RULES,
+  SWITCHED_OFF_ATTRIBUTE,
   stylesheetText,
 } from "../src/sale-framing-rules.ts";
 import { savedPageDocument, savedPages } from "./saved-pages.ts";
@@ -57,6 +58,22 @@ describe("the sale framing rules", () => {
     const stylesheet = stylesheetText(SALE_FRAMING_RULES);
     for (const rule of SALE_FRAMING_RULES) {
       expect(stylesheet).toContain(`${rule.selector} { display: none !important; }`);
+    }
+  });
+
+  it("EV-08: each apply only while No Sale is on, so the switch turns every one off", () => {
+    for (const rule of SALE_FRAMING_RULES) {
+      expect(rule.selector.startsWith(`html:not([${SWITCHED_OFF_ATTRIBUTE}]) `)).toBe(true);
+    }
+  });
+
+  it("EV-08: match nothing on a sale page once the switch's mark is on the page", () => {
+    const saleDocuments = savedPages()
+      .filter((savedPage) => savedPage.hasSale)
+      .map(savedPageDocument);
+    for (const saleDocument of saleDocuments) {
+      saleDocument.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
+      expect(elementsMatchedByRules(saleDocument)).toEqual([]);
     }
   });
 
