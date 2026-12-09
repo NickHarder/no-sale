@@ -1,6 +1,6 @@
 # Written by Copier; `copier update` reads it. Do not edit by hand.
 _commit: v0.43.0
-_src_path: .
+_src_path: gh:NickHarder/ai-kit
 ci_provider: github
 description: A Chrome extension that shows a sale price as the regular price and hides
     the savings, so a shopper judges the price on its own.
