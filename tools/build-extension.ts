@@ -4,7 +4,8 @@
  * - `manifest.json`, copied from `src/`;
  * - `sale-framing.css`, written from the rules of `src/sale-framing-rules.ts`;
  * - `content-script.js`, the content script bundled into one classic script, since a content script
- *   declared in the manifest cannot import (the audit's ARCH-03).
+ *   declared in the manifest cannot import (the audit's ARCH-03);
+ * - `popup.html`, copied, and `popup.js`, the toolbar popup's script, bundled the same way.
  *
  * Run: `node tools/build-extension.ts` (or `npm run build`).
  */
@@ -44,6 +45,8 @@ async function main(): Promise<void> {
     stylesheetText(SALE_FRAMING_RULES),
   );
   await bundleScript("content-script.ts", "content-script.js");
+  copyFileSync(join(SOURCE_FOLDER, "popup.html"), join(BUILT_EXTENSION_FOLDER, "popup.html"));
+  await bundleScript("popup.ts", "popup.js");
   console.log(`built the extension in ${BUILT_EXTENSION_FOLDER}`);
 }
 

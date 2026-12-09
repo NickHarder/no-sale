@@ -1,6 +1,7 @@
 /**
  * The extension end to end, as built in `dist/`, in Playwright's Chromium, on every saved page served
- * at its Amazon address (every other request is aborted, so no test reaches Amazon).
+ * at its Amazon address (every other request but the extension's own files is aborted, so no test
+ * reaches Amazon).
  *
  * - EV-04, not at the first paint: no framing element is visible when the parser inserts it, nor
  *   at the first frame (the audit's PERF-01).
@@ -99,6 +100,10 @@ async function serveSavedPages(context: BrowserContext): Promise<void> {
   );
   await context.route("**/*", async (route) => {
     const savedPage = savedPageByAddress.get(route.request().url());
+    if (route.request().url().startsWith("chrome-extension://")) {
+      await route.continue();
+      return;
+    }
     if (savedPage === undefined) {
       await route.abort();
       return;
@@ -141,8 +146,15 @@ async function shownPage(page: Page): Promise<ShownPage> {
   return shown;
 }
 
-/** Read the count of pages changed from the extension's own isolated world on the page. */
-async function pagesChangedCount(context: BrowserContext, page: Page): Promise<number> {
+/**
+ * Evaluate an expression in the extension's own isolated world on the page, where `chrome.storage`
+ * and `chrome.runtime` are the extension's, and return its value.
+ */
+async function evaluateInExtensionWorld(
+  context: BrowserContext,
+  page: Page,
+  expression: string,
+): Promise<unknown> {
   const session = await context.newCDPSession(page);
   const executionContexts: { id: number; name: string; auxData?: { type?: string } }[] = [];
   session.on("Runtime.executionContextCreated", (event) => {
@@ -159,14 +171,23 @@ async function pagesChangedCount(context: BrowserContext, page: Page): Promise<n
     );
   }
   const evaluation = await session.send("Runtime.evaluate", {
-    expression:
-      "chrome.storage.local.get('pagesChangedCount').then((stored) => stored.pagesChangedCount ?? 0)",
+    expression,
     contextId: extensionWorld.id,
     awaitPromise: true,
     returnByValue: true,
   });
   await session.detach();
-  const countValue: unknown = evaluation.result.value;
+  const evaluatedValue: unknown = evaluation.result.value;
+  return evaluatedValue;
+}
+
+/** Read the count of pages changed from the extension's own isolated world on the page. */
+async function pagesChangedCount(context: BrowserContext, page: Page): Promise<number> {
+  const countValue = await evaluateInExtensionWorld(
+    context,
+    page,
+    "chrome.storage.local.get('pagesChangedCount').then((stored) => stored.pagesChangedCount ?? 0)",
+  );
   return typeof countValue === "number" ? countValue : Number.NaN;
 }
 
@@ -237,3 +258,49 @@ for (const savedPage of savedPages()) {
     });
   });
 }
+
+describe("the toolbar switch, end to end (EV-08)", () => {
+  it("turns the framing back on from the next page, counts nothing while off, and on again", async () => {
+    const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
+    expect(saleSavedPage, "a saved sale page").toBeDefined();
+    if (saleSavedPage === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      const shopPage = await context.newPage();
+      await shopPage.goto(saleSavedPage.address, { waitUntil: "load" });
+      expect(await countAfterWaiting(context, shopPage, 1), "counted while on").toBe(1);
+      const extensionId = await evaluateInExtensionWorld(context, shopPage, "chrome.runtime.id");
+      expect(typeof extensionId).toBe("string");
+
+      const popupPage = await context.newPage();
+      await popupPage.goto(`chrome-extension://${String(extensionId)}/popup.html`);
+      const switchControl = popupPage.getByRole("switch");
+      await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
+      await expect.poll(() => popupPage.locator("#count").textContent()).toBe("1 page changed");
+
+      await switchControl.click();
+      await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("false");
+      await expect.poll(() => popupPage.locator("#off-for").textContent()).toMatch(/^Off for /);
+      await expect.poll(() => popupPage.locator("#reload-hint").isVisible()).toBe(true);
+
+      await shopPage.reload({ waitUntil: "load" });
+      await expect
+        .poll(async () => (await shownPage(shopPage)).visibleFraming.length, {
+          message: "framing shown while off",
+        })
+        .toBeGreaterThan(0);
+      await shopPage.waitForTimeout(1000);
+      expect(await pagesChangedCount(context, shopPage), "not counted while off").toBe(1);
+
+      await switchControl.click();
+      await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
+      await shopPage.reload({ waitUntil: "load" });
+      expect((await shownPage(shopPage)).visibleFraming, "hidden again once on").toEqual([]);
+      expect(await countAfterWaiting(context, shopPage, 2), "counted again once on").toBe(2);
+    } finally {
+      await context.close();
+    }
+  });
+});
