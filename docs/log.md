@@ -5,4 +5,5 @@ gives the reason. The `handoff` skill adds to it at every checkpoint, and the `w
 skill has the format.
 
 ## 2026-12-09
+* **Approval**: the owner approved [the problem](/PROBLEM.md) and [the plan](/PLAN.md) ("Approved"), and handed the gates to the agent until their review at the end.
 * **Creation**: [the problem](/PROBLEM.md) and [the plan](/PLAN.md), from the owner's kickoff brief and their four answers: Chrome desktop, the owner first and then the Web Store, Amazon first, no fixed date. The eval case of each phase is a saved-page case, since the project has no eval harness and calls no model.
