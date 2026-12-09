@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>No Sale</title>
+    <style>
+      body {
+        font: 15px/1.4 system-ui, sans-serif;
+        margin: 0;
+        width: 18rem;
+        color: CanvasText;
+        background: Canvas;
+      }
+      section {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+      }
+      section:last-of-type {
+        border-bottom: 0;
+      }
+      h1 {
+        font-size: 1.1rem;
+        margin: 0 0 0.25rem;
+      }
+      p {
+        margin: 0.25rem 0;
+      }
+      .switch-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+      }
+      button[role="switch"] {
+        font: inherit;
+        min-width: 4rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 1rem;
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+        cursor: pointer;
+      }
+      button[role="switch"][aria-checked="true"] {
+        background: CanvasText;
+        color: Canvas;
+      }
+      button[role="switch"]:focus-visible,
+      input:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+      }
+      fieldset {
+        border: 0;
+        margin: 0.5rem 0 0;
+        padding: 0;
+      }
+      legend {
+        padding: 0;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>No Sale</h1>
+      <p>Hides the "was" price and the savings.</p>
+    </section>
+    <section>
+      <div class="switch-row">
+        <span id="switch-label">On</span>
+        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">on</button>
+      </div>
+      <p id="off-for" hidden></p>
+      <fieldset id="scope">
+        <legend>Where:</legend>
+        <label><input type="radio" name="scope" value="every-shop" checked /> Every shop</label><br />
+        <label><input type="radio" name="scope" value="amazon-alone" /> Amazon alone</label>
+      </fieldset>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section>
+      <p id="count"></p>
+    </section>
+    <section id="reload-hint" hidden>
+      <p>Reload the page to see the change.</p>
+    </section>
+    <script src="popup.js"></script>
+  </body>
+</html>

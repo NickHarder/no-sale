@@ -9,7 +9,11 @@
       "matches": ["https://www.amazon.com/*"],
       "css": ["sale-framing.css"],
       "js": ["content-script.js"],
-      "run_at": "document_idle"
+      "run_at": "document_start"
     }
-  ]
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "No Sale"
+  }
 }
