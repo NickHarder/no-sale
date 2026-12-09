@@ -3,7 +3,7 @@ type: Problem
 title: A sale price judged by the saving, not by the price
 description: A shopper on a sale page decides whether to buy by how much they seem to save, not by whether the price is worth it to them.
 tags: [product]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.340, at: 2026-12-09T16:38:36Z }
 sources:
   - id: brief
@@ -12,6 +12,9 @@ sources:
   - id: answers
     resource: The owner's answers to the kickoff's four questions, 2026-12-09
     title: The kickoff answers
+verified:
+  - { by: human:nickharder, at: 2026-12-09T17:05:44Z }
+approved_sha256: 9344203ed8d068f64968987326532554d177fcafeef28f0a41f6d15345edfde3
 ---
 
 # The problem

@@ -3,7 +3,7 @@ type: Plan
 title: "No Sale: the plan"
 description: The plan for a Chrome extension that shows Amazon's sale price as the price and hides the "was" price and the savings, tracer bullet first.
 tags: [plan]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.340, at: 2026-12-09T16:38:36Z }
 sources:
   - id: brief
@@ -15,6 +15,9 @@ sources:
   - id: probe
     resource: A probe run in the kickoff's cloud container on 2026-12-09, with Playwright 1.63.0 and its Chromium
     title: The extension probe
+verified:
+  - { by: human:nickharder, at: 2026-12-09T17:05:44Z }
+approved_sha256: 3cda70706ead5b16b5e97b52687d5ac5c95e9fce6f800c117da2ed8735dddfa8
 ---
 
 # No Sale: the plan
