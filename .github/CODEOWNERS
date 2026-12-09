@@ -1,0 +1,10 @@
+# A change to any of these can turn a red gate green, so each one needs the owner's review.
+# Turn on "require review from Code Owners" in the default branch's protection rule.
+/scripts/ @NickHarder
+/.githooks/ @NickHarder
+/Makefile @NickHarder
+# An attester (Python under docs/) decides whether a measured number stands, as the gate decides a push.
+/docs/**/*.py @NickHarder
+/docs/computations/ @NickHarder
+/.github/ @NickHarder
+/.gitleaks.toml @NickHarder
