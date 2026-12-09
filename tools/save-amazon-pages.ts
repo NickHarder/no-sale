@@ -8,7 +8,10 @@
  * shows. It uses no stealth: a robot check is reported, never worked around, and then the owner
  * saves the pages from their own Chrome. The pages are raw: trim them before any goes in `tests/`.
  *
- * Run: `node tools/save-amazon-pages.ts <output folder> <search term> [<search term> ...]`
+ * A product page with no sale is saved by its address: an argument that starts with
+ * `https://www.amazon.com/dp/` is saved as it is, as the next `product-<n>.html`.
+ *
+ * Run: `node tools/save-amazon-pages.ts <output folder> <search term or product address> [...]`
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +23,9 @@ const PRODUCTS_PER_SEARCH = 3;
 
 /** How long to let a page settle after its HTML has arrived, in milliseconds. */
 const SETTLE_MILLISECONDS = 2500;
+
+/** An argument that starts with this is a product page to save as it is, not a search term. */
+const PRODUCT_ADDRESS_PREFIX = "https://www.amazon.com/dp/";
 
 /** The selector of a struck-through price, in a product's price block or on a card. */
 const STRUCK_PRICE_SELECTOR = ".a-text-price[data-a-strike='true']";
@@ -100,6 +106,13 @@ async function main(): Promise<void> {
   const savedPages: SavedPage[] = [];
   let productCount = 0;
   for (const [searchIndex, searchTerm] of searchTerms.entries()) {
+    if (searchTerm.startsWith(PRODUCT_ADDRESS_PREFIX)) {
+      productCount += 1;
+      savedPages.push(
+        await savePage(page, searchTerm, outputFolder, `product-${productCount}.html`),
+      );
+      continue;
+    }
     const searchAddress = `https://www.amazon.com/s?k=${encodeURIComponent(searchTerm)}`;
     const searchPage = await savePage(
       page,
