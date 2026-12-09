@@ -1,0 +1,21 @@
+# Written by Copier; `copier update` reads it. Do not edit by hand.
+_commit: v0.43.0
+_src_path: .
+ci_provider: github
+description: A Chrome extension that shows a sale price as the regular price and hides
+    the savings, so a shopper judges the price on its own.
+docs_bundle: true
+enable_demo: false
+enable_semgrep_ci: false
+github_owner_handle: NickHarder
+interviews: true
+languages:
+- typescript
+project_name: No Sale
+project_slug: no-sale
+review_dashboard: true
+session_helpers: true
+typescript_dir: .
+ui_wireframes: true
+web_ui: false
+workflow_skills: true
