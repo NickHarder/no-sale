@@ -10,6 +10,9 @@
  *   shows exactly the text it shows without the extension.
  * - EV-05: the count in `chrome.storage.local` is one after a sale page on a fresh profile, and
  *   stays at none after the page with no sale.
+ * - EV-08: the toolbar switch, end to end.
+ * - EV-09: deal badges hidden with the rest, and nothing shown when Amazon redraws the price block
+ *   and the badge after load, as it does when a size or colour is picked.
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,6 +35,7 @@ const FRAMING_SELECTOR = [
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .savingsPercentage",
   "#ppd .a-text-price[data-a-strike='true']",
   "[id^='sims-simsContainer_feature_div'] .a-text-price[data-a-strike='true']",
+  "#ppd .dealBadge[data-csa-c-owner='DealsX']",
 ].join(", ");
 
 /** How long the count is waited for after load, in milliseconds. */
@@ -299,6 +303,49 @@ describe("the toolbar switch, end to end (EV-08)", () => {
       await shopPage.reload({ waitUntil: "load" });
       expect((await shownPage(shopPage)).visibleFraming, "hidden again once on").toEqual([]);
       expect(await countAfterWaiting(context, shopPage, 2), "counted again once on").toBe(2);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("a redraw after load, end to end (EV-09)", () => {
+  it("shows no framing when the price block and the deal badge are drawn again", async () => {
+    const pageWithChoices = savedPages().find(
+      (savedPage) => savedPage.fileName === "two-price-blocks.html",
+    );
+    expect(pageWithChoices, "the saved page with size choices").toBeDefined();
+    if (pageWithChoices === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      await context.addInitScript(FIRST_PAINT_RECORDER);
+      const page = await context.newPage();
+      await page.goto(pageWithChoices.address, { waitUntil: "load" });
+      await page.waitForFunction(
+        "window.noSaleFirstPaint && window.noSaleFirstPaint.firstFrameSeen",
+      );
+      const insertedBeforeRedraw = await page.evaluate("window.noSaleFirstPaint.insertedCount");
+      const redrawnBlockCount = await page.evaluate(() => {
+        const redrawnBlocks = Array.from(
+          document.querySelectorAll(
+            "#corePriceDisplay_desktop_feature_div, #dealBadge_feature_div, #twister-plus-inline-twister",
+          ),
+        );
+        for (const block of redrawnBlocks) {
+          block.replaceWith(block.cloneNode(true));
+        }
+        return redrawnBlocks.length;
+      });
+      await page.waitForTimeout(300);
+      const afterRedraw = (await page.evaluate("window.noSaleFirstPaint")) as FirstPaintRecord;
+      expect(redrawnBlockCount, "blocks redrawn").toBeGreaterThan(0);
+      expect(afterRedraw.insertedCount, "framing drawn again").toBeGreaterThan(
+        Number(insertedBeforeRedraw),
+      );
+      expect(afterRedraw.visibleAtInsertion, "nothing shown when drawn again").toEqual([]);
+      expect((await shownPage(page)).visibleFraming, "nothing shown after").toEqual([]);
     } finally {
       await context.close();
     }

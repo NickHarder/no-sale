@@ -4,7 +4,7 @@ title: "Audit: performance"
 description: How soon Amazon's sale framing is on screen, against when an extension's script can act, and how heavy the pages are.
 tags: [audit, performance]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:14:13Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:19:35Z }
 sources:
   - id: probe
     resource: ../../tools/probe-extension.ts
