@@ -9,6 +9,8 @@
  * no rule reads), and Amazon's header, where the shopper's name and delivery address are (the
  * audit's SEC-01). The saved-pages test then holds every committed page to that.
  *
+ * A search page has no `#ppd`: its results list, `.s-main-slot`, is kept instead, the same way.
+ *
  * Run: `node tools/trim-saved-page.ts <saved page.html> <trimmed page.html>`
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,6 +19,9 @@ import { Window } from "happy-dom";
 
 /** The product page's main part, kept whole: the price blocks, the choices, the buy box. */
 const PRODUCT_PART_SELECTOR = "#ppd";
+
+/** A search page's list of results, kept whole in place of `#ppd`. */
+const SEARCH_RESULTS_SELECTOR = ".s-main-slot";
 
 /** The "similar items" carousels, kept because they carry struck-through prices of their own. */
 const CAROUSEL_SELECTOR = "#dp-container [id^='sims-simsContainer_feature_div']";
@@ -48,10 +53,12 @@ function trimmedPageHtml(savedPageHtml: string): string {
   });
   const parser = new window.DOMParser();
   const savedDocument = parser.parseFromString(savedPageHtml, "text/html");
-  const productPart = savedDocument.querySelector(PRODUCT_PART_SELECTOR);
+  const productPart =
+    savedDocument.querySelector(PRODUCT_PART_SELECTOR) ??
+    savedDocument.querySelector(SEARCH_RESULTS_SELECTOR);
   if (productPart === null) {
     throw new TrimError(
-      `The page has no ${PRODUCT_PART_SELECTOR}: save a product page (https://www.amazon.com/dp/<id>).`,
+      `The page has neither ${PRODUCT_PART_SELECTOR} nor ${SEARCH_RESULTS_SELECTOR}: save a product or search page.`,
     );
   }
   const keptParts = [productPart, ...Array.from(savedDocument.querySelectorAll(CAROUSEL_SELECTOR))];

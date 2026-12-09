@@ -4,7 +4,7 @@ title: "No Sale: the plan"
 description: The plan for a Chrome extension that shows Amazon's sale price as the price and hides the "was" price and the savings, tracer bullet first.
 tags: [plan]
 status: stable
-generated: { by: claude-code/2.1.340, at: 2026-12-09T16:38:36Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:26:29Z }
 sources:
   - id: brief
     resource: The owner's brief, typed at the kickoff on 2026-12-09 at 16:32 UTC
@@ -80,10 +80,10 @@ What was verified before planning:
 
 | Requirement | Status | Where | Proof |
 |---|---|---|---|
-| A browser extension: "No sale extension", in Chrome on the desktop | Not yet | Phase 1 | `make gate` loads the built extension in Chromium; the owner loads it in Chrome |
-| "Shows price of sale as regular price", first on Amazon's product pages | Not yet | Phase 1; Phase 3 when the page changes | The saved-page cases: the price paid is shown, unchanged |
-| "doesn't show "savings" etc": the "was" price and the amount saved | Not yet | Phase 1 | The saved-page cases: no "was" price, no amount or share saved |
-| The "etc": the rest of the sale framing (deal badges, countdowns, coupons) | Not yet | Phase 3; Phase 4 for search results | The saved-page cases of each phase |
+| A browser extension: "No sale extension", in Chrome on the desktop | Met | Phase 1 | `make gate`'s `ts-e2e` check loads the built extension in Chromium; the owner's own load in Chrome is still to come |
+| "Shows price of sale as regular price", first on Amazon's product pages | Met | Phase 1; Phase 3 when the page changes | EV-01 and EV-03 on five saved product pages: the price paid is shown, unchanged, and a page with no sale is left as sent |
+| "doesn't show "savings" etc": the "was" price and the amount saved | Met | Phase 1 | EV-02 and EV-04: no "was" price, share saved or struck-through price at insertion, at the first frame or after load |
+| The "etc": the rest of the sale framing (deal badges, countdowns, coupons) | Met differently: deal badges and search cards are hidden; coupons stay as Amazon shows them by the first invariant, and no countdown or "% claimed" bar was live to save (the architecture's DV-06, DV-07) | Phase 3; Phase 4 for search results | EV-09 and EV-10 |
 | "so you evaluate if the price is worth it to you": the owner decides on the price | Owner to do | Phase 1, its signal | The owner's own shopping, read at each kill date |
 | "Me first, then the store": a Chrome Web Store listing | Owner to do | Phase 5 | The listing live |
 
