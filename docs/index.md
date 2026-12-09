@@ -14,6 +14,10 @@ okf_version: "0.2"
 
 * [A sale price judged by the saving, not by the price](PROBLEM.md) - A shopper on a sale page decides whether to buy by how much they seem to save, not by whether the price is worth it to them.
 
+# Users
+
+* [No Sale: who it is for, and when a sale price meets them](USERS.md) - The shoppers No Sale serves on Amazon, the ones it must refuse, the moments a sale price meets them and the five use cases the plan's phases build, every claim about a person a guess until an interview.
+
 # Subdirectories
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
