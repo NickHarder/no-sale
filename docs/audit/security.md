@@ -4,7 +4,7 @@ title: "Audit: security"
 description: What the extension can see on Amazon's pages, what it may keep, the dependencies it ships, and the platform's rule on remote code.
 tags: [audit, security]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:14:13Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:19:35Z }
 sources:
   - id: content-scripts
     resource: https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts

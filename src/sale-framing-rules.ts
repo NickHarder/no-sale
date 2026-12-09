@@ -56,6 +56,12 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
       "The struck-through price under each size, colour or style, in either picker (ARCH-02).",
   },
   {
+    name: "deal-badge",
+    selector: `${WHILE_SWITCHED_ON} #ppd .dealBadge[data-csa-c-owner='DealsX']${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'A deal badge ("Limited time deal", "Holiday deal") and the countdown it holds, as Amazon\'s deals system marks it; Amazon\'s Choice and best-seller badges are not marked so, and stay (DQ-04).',
+  },
+  {
     name: "struck-price-in-carousels",
     selector: `${WHILE_SWITCHED_ON} [id^='sims-simsContainer_feature_div'] ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
     reason:
