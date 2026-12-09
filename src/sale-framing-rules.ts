@@ -33,6 +33,12 @@ const RECOGNISED_PRICE_BLOCK = `${WHILE_SWITCHED_ON} #corePriceDisplay_desktop_f
 /** The size, colour and style choices: Amazon's older picker and its newer inline one. */
 const SIZE_AND_COLOUR_CHOICES = `${WHILE_SWITCHED_ON} :is(#twister, #twister-plus-inline-twister)`;
 
+/** A card of a search page's results; cards added as the page scrolls match it too. */
+const SEARCH_CARD = `${WHILE_SWITCHED_ON} [data-component-type='s-search-result']`;
+
+/** A card's price paid, which a card rule must never hold. */
+const NEVER_A_CARD_PRICE_PAID = ":not(:has(.a-price:not(.a-text-price)))";
+
 /** A struck-through price, as Amazon marks one. */
 const STRUCK_THROUGH_PRICE = ".a-text-price[data-a-strike='true']";
 
@@ -66,6 +72,24 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     selector: `${WHILE_SWITCHED_ON} [id^='sims-simsContainer_feature_div'] ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
     reason:
       "The struck-through price of each card in the similar-items carousels (ARCH-07, DV-03).",
+  },
+  {
+    name: "card-was-price-row",
+    selector: `${SEARCH_CARD} :is(div, span):has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'The row of a search card that holds a struck-through price and its label ("List:", "Typical:"), unless the row also holds the price paid (UC-03).',
+  },
+  {
+    name: "card-struck-price",
+    selector: `${SEARCH_CARD} ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
+    reason:
+      "A search card's struck-through price, wherever its row also holds the price paid (UC-03).",
+  },
+  {
+    name: "card-deal-badge",
+    selector: `${SEARCH_CARD} .a-badge[data-a-badge-type='deal']${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'A search card\'s deal badge ("Holiday deal", "Deal selling fast"); "Overall Pick" is a status badge and stays (DQ-04).',
   },
 ];
 

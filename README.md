@@ -11,6 +11,22 @@ Start here:
 - **You are new to it:** `docs/index.md`, which `make bootstrap` writes, then
   `docs/PLAN.md`, then [`docs/log.md`](docs/log.md).
 
+## Use it in Chrome
+
+```bash
+npm ci            # once: the build and test tools
+npm run build     # writes dist/: the manifest, the stylesheet, the content script, the popup
+```
+
+In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick
+the `dist/` folder. Open an Amazon product page with a sale: you see one price, with no "List
+Price", "Typical price", percentage or deal badge. No Sale's icon in the toolbar opens its switch
+and shows how many pages it changed. After `git pull`, run `npm run build` again and press the
+reload arrow on No Sale's card in `chrome://extensions`.
+
+It runs on `www.amazon.com` only, keeps three numbers and the switch in Chrome's own storage, and
+sends nothing anywhere.
+
 ## Quick start
 
 ```bash
