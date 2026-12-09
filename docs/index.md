@@ -10,6 +10,10 @@ okf_version: "0.2"
 
 * [Audit: what No Sale builds on](AUDIT.md) - The audit of Amazon's sale pages and Chrome's extension platform that No Sale builds on, with what each finding changes in the plan.
 
+# Key Metrics
+
+* [No Sale: the key metrics](KEY_METRICS.md) - The north star, drivers and guardrails that say whether No Sale keeps the saving out of the owner's decisions, each read on the owner's machine, in the gate or in the store, none measured yet.
+
 # Plan
 
 * [No Sale: the plan](PLAN.md) - The plan for a Chrome extension that shows Amazon's sale price as the price and hides the "was" price and the savings, tracer bullet first.

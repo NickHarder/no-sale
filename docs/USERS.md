@@ -4,7 +4,7 @@ title: "No Sale: who it is for, and when a sale price meets them"
 description: The shoppers No Sale serves on Amazon, the ones it must refuse, the moments a sale price meets them and the five use cases the plan's phases build, every claim about a person a guess until an interview.
 tags: [product, users]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:24:08Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:00:34Z }
 sources:
   - id: brief
     resource: The owner's brief, typed at the kickoff on 2026-12-09 at 16:32 UTC
@@ -411,8 +411,8 @@ choose this over what they open today?" only as far as its guesses hold.
   count up by one.[^plan][^audit]
 - **The metric that proves it worked:** the count of Amazon pages changed in the owner's Chrome,
   ten by 2026-12-23, with at least one thing looked at on sale left unbought, the plan's phase 1
-  signal; its id comes with `docs/KEY_METRICS.md`. Only the owner can report the second half
-  (guess).
+  signal: NS-01 for the count and DR-01 for the thing left unbought, in
+  [the key metrics](/KEY_METRICS.md). Only the owner can report the second half (guess).
 
 ### UC-02: Is it worth it without the deal's clock and badge
 
@@ -448,8 +448,8 @@ choose this over what they open today?" only as far as its guesses hold.
   answer first, a badge that is not about a sale staying; end to end, after a size or colour is
   picked, no framing back.[^plan]
 - **The metric that proves it worked:** the count keeps its pace and the owner sends back no page
-  with a badge or a timer showing through, the plan's phase 3 signal; its id comes with
-  `docs/KEY_METRICS.md` (guess).
+  with a badge or a timer showing through, the plan's phase 3 signal: NS-01 and GR-03 in
+  [the key metrics](/KEY_METRICS.md) (guess).
 
 ### UC-03: Which results are worth opening, by their price
 
@@ -478,8 +478,8 @@ choose this over what they open today?" only as far as its guesses hold.
   loses its "was" price, its percentage and its deal badge; a sponsored card and a card with no
   sale unchanged; end to end, cards loaded as the page scrolls changed too.[^plan]
 - **The metric that proves it worked:** fewer product pages opened per search, with the extension
-  left on for search pages, the plan's phase 4 signal; its id comes with `docs/KEY_METRICS.md`
-  (guess).
+  left on for search pages, the plan's phase 4 signal: DR-03 in
+  [the key metrics](/KEY_METRICS.md) (guess).
 
 ### UC-04: Pause it, and see what it has done
 
@@ -514,7 +514,7 @@ choose this over what they open today?" only as far as its guesses hold.
   count stored.[^plan]
 - **The metric that proves it worked:** the owner turns it off now and then and back on within a
   day, and never leaves it off more than three days in a row, the plan's phase 2 signal and kill
-  criterion; its id comes with `docs/KEY_METRICS.md` (guess).
+  criterion: DR-02 in [the key metrics](/KEY_METRICS.md) (guess).
 
 ### UC-05: Can I trust it with my Amazon pages
 
@@ -547,8 +547,8 @@ choose this over what they open today?" only as far as its guesses hold.
   tested; the manifest's permissions are no more than the phases need; the privacy policy's claims
   hold against the code, with no network call in `src/`.[^plan]
 - **The metric that proves it worked:** the store's count of weekly users, ten or more by
-  2027-03-17, the plan's phase 5 signal and kill criterion; its id comes with
-  `docs/KEY_METRICS.md` (guess).
+  2027-03-17, the plan's phase 5 signal and kill criterion: DR-04 in
+  [the key metrics](/KEY_METRICS.md) (guess).
 
 ### Considered and cut
 
