@@ -14,5 +14,14 @@ description: Installs what this project's own checks need.
 runs:
   using: composite
   steps:
+    # Node and the locked packages, as the typescript job installs them, for the ts-e2e check.
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      with:
+        node-version-file: ./.nvmrc
+        cache: npm
+        cache-dependency-path: ./package-lock.json
     - shell: bash
-      run: echo "project setup - nothing to install yet (.github/actions/project-setup/action.yml)"
+      run: npm ci --prefix . --no-audit --no-fund
+    # Playwright's Chromium and its system libraries, at the version package-lock.json pins.
+    - shell: bash
+      run: npx playwright install --with-deps chromium

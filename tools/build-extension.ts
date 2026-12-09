@@ -1,0 +1,50 @@
+/**
+ * Build the extension into `dist/`, the folder Chrome loads unpacked and the end-to-end test runs:
+ *
+ * - `manifest.json`, copied from `src/`;
+ * - `sale-framing.css`, written from the rules of `src/sale-framing-rules.ts`;
+ * - `content-script.js`, the content script bundled into one classic script, since a content script
+ *   declared in the manifest cannot import (the audit's ARCH-03).
+ *
+ * Run: `node tools/build-extension.ts` (or `npm run build`).
+ */
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { rolldown } from "rolldown";
+
+import { SALE_FRAMING_RULES, stylesheetText } from "../src/sale-framing-rules.ts";
+
+/** The repository's root, one folder above this tool. */
+const REPOSITORY_ROOT = join(import.meta.dirname, "..");
+
+/** Where the extension's source is. */
+const SOURCE_FOLDER = join(REPOSITORY_ROOT, "src");
+
+/** Where the built extension goes; it is rebuilt whole each time. */
+const BUILT_EXTENSION_FOLDER = join(REPOSITORY_ROOT, "dist");
+
+/** Bundle one entry of `src/` into one classic script in `dist/`. */
+async function bundleScript(entryFileName: string, builtFileName: string): Promise<void> {
+  const bundle = await rolldown({ input: join(SOURCE_FOLDER, entryFileName) });
+  try {
+    await bundle.write({ file: join(BUILT_EXTENSION_FOLDER, builtFileName), format: "iife" });
+  } finally {
+    await bundle.close();
+  }
+}
+
+/** Write `dist/` from `src/`. */
+async function main(): Promise<void> {
+  rmSync(BUILT_EXTENSION_FOLDER, { recursive: true, force: true });
+  mkdirSync(BUILT_EXTENSION_FOLDER, { recursive: true });
+  copyFileSync(join(SOURCE_FOLDER, "manifest.json"), join(BUILT_EXTENSION_FOLDER, "manifest.json"));
+  writeFileSync(
+    join(BUILT_EXTENSION_FOLDER, "sale-framing.css"),
+    stylesheetText(SALE_FRAMING_RULES),
+  );
+  await bundleScript("content-script.ts", "content-script.js");
+  console.log(`built the extension in ${BUILT_EXTENSION_FOLDER}`);
+}
+
+await main();

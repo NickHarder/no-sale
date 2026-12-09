@@ -1,0 +1,30 @@
+[
+  {
+    "fileName": "implausible-typical-price.html",
+    "address": "https://www.amazon.com/dp/B0HQ6189YS",
+    "savedAt": "2026-12-09T22:20:00Z",
+    "hasSale": true,
+    "shows": "Earbuds at $19.97 beside a \"Typical price\" of $199.99, -90% (the audit's DQ-01)"
+  },
+  {
+    "fileName": "two-price-blocks.html",
+    "address": "https://www.amazon.com/dp/B0CNY1YVDD",
+    "savedAt": "2026-12-09T22:20:00Z",
+    "hasSale": true,
+    "shows": "Two price blocks, the \"Used\" row hidden, -50% and -55%, struck-through prices in the size choices (ARCH-02)"
+  },
+  {
+    "fileName": "new-condition-price.html",
+    "address": "https://www.amazon.com/dp/B089TQ82WT",
+    "savedAt": "2026-12-09T22:25:00Z",
+    "hasSale": true,
+    "shows": "A \"New Condition Price\" label instead of \"List Price\", -5%, on a product whose search card showed no sale"
+  },
+  {
+    "fileName": "no-sale-other-layout.html",
+    "address": "https://www.amazon.com/dp/B0HJYKTDN7",
+    "savedAt": "2026-12-09T22:25:00Z",
+    "hasSale": false,
+    "shows": "No sale, and a price block the rules do not know (#corePrice_desktop, \"See All Buying Options\"): left exactly as sent (DQ-05)"
+  }
+]
