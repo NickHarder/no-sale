@@ -26,5 +26,12 @@
     "savedAt": "2026-12-09T22:25:00Z",
     "hasSale": false,
     "shows": "No sale, and a price block the rules do not know (#corePrice_desktop, \"See All Buying Options\"): left exactly as sent (DQ-05)"
+  },
+  {
+    "fileName": "limited-time-deal.html",
+    "address": "https://www.amazon.com/dp/B0HDVVDGZW",
+    "savedAt": "2026-12-09T22:45:00Z",
+    "hasSale": true,
+    "shows": "A \"Limited time deal\" badge from Amazon's deals page, beside Amazon's Choice, which is not a sale (EV-09)"
   }
 ]
