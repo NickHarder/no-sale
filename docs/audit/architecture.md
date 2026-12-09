@@ -4,7 +4,7 @@ title: "Audit: architecture"
 description: Where Amazon puts a sale's framing in its product and search pages, and what Chrome's extension platform allows the extension to do about it.
 tags: [audit, architecture]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:14:13Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:19:34Z }
 sources:
   - id: profile
     resource: ../../tools/profile-amazon-pages.ts

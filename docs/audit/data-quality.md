@@ -4,7 +4,7 @@ title: "Audit: data quality"
 description: What the sale framing on Amazon's pages looks like across products, how plausible its "was" prices are, and what a saved page can and cannot show.
 tags: [audit, data-quality]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:14:13Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:19:34Z }
 sources:
   - id: profile
     resource: ../../tools/profile-amazon-pages.ts

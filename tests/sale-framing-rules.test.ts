@@ -9,6 +9,8 @@
  *   hidden "Used" row and the size and colour choices included; the stylesheet has a rule for each.
  * - EV-03, fail open: on the page with no sale no rule matches anything, and in a price block whose
  *   price paid is gone no rule matches at all.
+ * - EV-09, badges: every deal badge Amazon's deals system owns is hidden; Amazon's Choice and the
+ *   best-seller badge, which are not sales, are not.
  */
 import { describe, expect, it } from "vitest";
 
@@ -22,6 +24,12 @@ import { savedPageDocument, savedPages } from "./saved-pages.ts";
 
 /** The price block of a product page, which may appear more than once (ARCH-02). */
 const PRICE_BLOCK_SELECTOR = "#corePriceDisplay_desktop_feature_div";
+
+/** A deal badge of the product page, as Amazon's deals system marks it (DQ-04). */
+const DEAL_BADGE_SELECTOR = "#ppd .dealBadge[data-csa-c-owner='DealsX']";
+
+/** Badges that are not a sale, which no rule may hide (DQ-04). */
+const NOT_A_SALE_BADGE_SELECTOR = "#acBadge_feature_div, #zeitgeistBadge_feature_div";
 
 /** Where struck-through prices belong to the product page: its main part and its carousels. */
 const PRODUCT_PART_SELECTOR = "#ppd, [id^='sims-simsContainer_feature_div']";
@@ -50,7 +58,8 @@ function saleFramingElements(document: Document): Element[] {
   const struckPricesOfTheProduct = Array.from(
     document.querySelectorAll(".a-text-price[data-a-strike='true']"),
   ).filter((struckPrice) => struckPrice.closest(PRODUCT_PART_SELECTOR) !== null);
-  return [...framingInPriceBlocks, ...struckPricesOfTheProduct];
+  const dealBadges = Array.from(document.querySelectorAll(DEAL_BADGE_SELECTOR));
+  return [...framingInPriceBlocks, ...struckPricesOfTheProduct, ...dealBadges];
 }
 
 describe("the sale framing rules", () => {
@@ -88,6 +97,13 @@ for (const savedPage of savedPages()) {
   describe(`${savedPage.fileName}: ${savedPage.shows}`, () => {
     const document = savedPageDocument(savedPage);
 
+    it("EV-09: hides no badge that is not a sale", () => {
+      const hiddenNotASaleBadges = Array.from(
+        document.querySelectorAll(NOT_A_SALE_BADGE_SELECTOR),
+      ).filter((badge) => isHiddenByRules(badge));
+      expect(hiddenNotASaleBadges).toEqual([]);
+    });
+
     it("EV-01: no rule matches the price paid, an element holding it, or one inside it", () => {
       for (const matchedElement of elementsMatchedByRules(document)) {
         expect(matchedElement.matches(".priceToPay")).toBe(false);
@@ -111,6 +127,13 @@ for (const savedPage of savedPages()) {
           .filter((framingElement) => !isHiddenByRules(framingElement))
           .map((framingElement) => framingElement.textContent?.replace(/\s+/g, " ").trim());
         expect(shownFraming).toEqual([]);
+      });
+
+      it("EV-09: hides every deal badge on the page", () => {
+        const shownDealBadges = Array.from(document.querySelectorAll(DEAL_BADGE_SELECTOR)).filter(
+          (dealBadge) => !isHiddenByRules(dealBadge),
+        );
+        expect(shownDealBadges).toEqual([]);
       });
 
       it("EV-02: is seen by the content script's question", () => {
