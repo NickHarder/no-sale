@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "No Sale",
+  "version": "0.1.0",
+  "description": "Shows Amazon's price without the \"was\" price or the savings, so you judge the price on its own.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.amazon.com/*"],
+      "css": ["sale-framing.css"],
+      "js": ["content-script.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

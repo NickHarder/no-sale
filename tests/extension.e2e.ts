@@ -1,0 +1,239 @@
+/**
+ * The extension end to end, as built in `dist/`, in Playwright's Chromium, on every saved page served
+ * at its Amazon address (every other request is aborted, so no test reaches Amazon).
+ *
+ * - EV-04, not at the first paint: no framing element is visible when the parser inserts it, nor
+ *   at the first frame (the audit's PERF-01).
+ * - EV-02: none is visible after load.
+ * - EV-01: the price paid reads as it does without the extension; EV-03: the page with no sale
+ *   shows exactly the text it shows without the extension.
+ * - EV-05: the count in `chrome.storage.local` is one after a sale page on a fresh profile, and
+ *   stays at none after the page with no sale.
+ */
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { type BrowserContext, chromium, type Page } from "playwright";
+import { describe, expect, it } from "vitest";
+
+import { type SavedPage, savedPageHtml, savedPages } from "./saved-pages.ts";
+
+/** The built extension, which `npm run e2e` writes before this test runs. */
+const BUILT_EXTENSION_FOLDER = join(import.meta.dirname, "..", "dist");
+
+/** The extension's name, as the manifest gives it and Chrome names its isolated world. */
+const EXTENSION_NAME = "No Sale";
+
+/** The framing a shopper must not see: in a price block with its price paid, and struck prices. */
+const FRAMING_SELECTOR = [
+  "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPrice",
+  "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .savingsPercentage",
+  "#ppd .a-text-price[data-a-strike='true']",
+  "[id^='sims-simsContainer_feature_div'] .a-text-price[data-a-strike='true']",
+].join(", ");
+
+/** How long the count is waited for after load, in milliseconds. */
+const COUNT_WAIT_MILLISECONDS = 5000;
+
+/**
+ * Runs in the page's own world before its HTML is parsed: it records the text of each framing
+ * element that is visible when the parser inserts it, and at the first frame.
+ */
+const FIRST_PAINT_RECORDER = `
+(() => {
+  const framingSelector = ${JSON.stringify(FRAMING_SELECTOR)};
+  const record = { visibleAtInsertion: [], visibleAtFirstFrame: [], insertedCount: 0, firstFrameSeen: false };
+  window.noSaleFirstPaint = record;
+  const noteIfVisible = (element, list) => {
+    if (element.checkVisibility()) {
+      list.push(element.textContent.replace(/\\s+/g, " ").trim().slice(0, 60));
+    }
+  };
+  new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        const inserted = node.matches(framingSelector) ? [node] : [];
+        inserted.push(...node.querySelectorAll(framingSelector));
+        for (const element of inserted) {
+          record.insertedCount += 1;
+          noteIfVisible(element, record.visibleAtInsertion);
+        }
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+  requestAnimationFrame(() => {
+    for (const element of document.querySelectorAll(framingSelector)) {
+      noteIfVisible(element, record.visibleAtFirstFrame);
+    }
+    record.firstFrameSeen = true;
+  });
+})();
+`;
+
+/** What the first-paint recorder hands back. */
+interface FirstPaintRecord {
+  readonly visibleAtInsertion: readonly string[];
+  readonly visibleAtFirstFrame: readonly string[];
+  readonly insertedCount: number;
+  readonly firstFrameSeen: boolean;
+}
+
+/** What a page shows, read the same way with and without the extension. */
+interface ShownPage {
+  readonly pricesPaid: readonly string[];
+  readonly visibleFraming: readonly string[];
+  readonly bodyText: string;
+}
+
+/** Thrown when the extension's isolated world cannot be found on the page. */
+class ExtensionWorldMissingError extends Error {
+  override readonly name = "ExtensionWorldMissingError";
+}
+
+/** Serve every saved page at its Amazon address, and abort every other request. */
+async function serveSavedPages(context: BrowserContext): Promise<void> {
+  const savedPageByAddress = new Map(
+    savedPages().map((savedPage) => [savedPage.address, savedPage]),
+  );
+  await context.route("**/*", async (route) => {
+    const savedPage = savedPageByAddress.get(route.request().url());
+    if (savedPage === undefined) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "text/html", body: savedPageHtml(savedPage) });
+  });
+}
+
+/** Open Chromium on a fresh profile, with the built extension loaded or not. */
+async function openChromium(withExtension: boolean): Promise<BrowserContext> {
+  const profileFolder = mkdtempSync(join(tmpdir(), "no-sale-profile-"));
+  const extensionArguments = withExtension
+    ? [
+        `--disable-extensions-except=${BUILT_EXTENSION_FOLDER}`,
+        `--load-extension=${BUILT_EXTENSION_FOLDER}`,
+      ]
+    : [];
+  const context = await chromium.launchPersistentContext(profileFolder, {
+    channel: "chromium",
+    locale: "en-US",
+    args: extensionArguments,
+  });
+  await serveSavedPages(context);
+  return context;
+}
+
+/** Read what the page shows: its prices paid, any visible framing, and its visible text. */
+async function shownPage(page: Page): Promise<ShownPage> {
+  const shown = await page.evaluate((framingSelector) => {
+    const visibleTextOf = (element: Element): string =>
+      (element.textContent ?? "").replace(/\s+/g, " ").trim();
+    const pricesPaid = Array.from(document.querySelectorAll(".priceToPay"))
+      .filter((pricePaid) => pricePaid.checkVisibility())
+      .map(visibleTextOf);
+    const visibleFraming = Array.from(document.querySelectorAll(framingSelector))
+      .filter((framingElement) => framingElement.checkVisibility())
+      .map(visibleTextOf);
+    return { pricesPaid, visibleFraming, bodyText: document.body.innerText };
+  }, FRAMING_SELECTOR);
+  return shown;
+}
+
+/** Read the count of pages changed from the extension's own isolated world on the page. */
+async function pagesChangedCount(context: BrowserContext, page: Page): Promise<number> {
+  const session = await context.newCDPSession(page);
+  const executionContexts: { id: number; name: string; auxData?: { type?: string } }[] = [];
+  session.on("Runtime.executionContextCreated", (event) => {
+    executionContexts.push(event.context);
+  });
+  await session.send("Runtime.enable");
+  const extensionWorld = executionContexts.find(
+    (executionContext) =>
+      executionContext.auxData?.type === "isolated" && executionContext.name === EXTENSION_NAME,
+  );
+  if (extensionWorld === undefined) {
+    throw new ExtensionWorldMissingError(
+      `No isolated world named "${EXTENSION_NAME}" on the page: is dist/ built and loaded?`,
+    );
+  }
+  const evaluation = await session.send("Runtime.evaluate", {
+    expression:
+      "chrome.storage.local.get('pagesChangedCount').then((stored) => stored.pagesChangedCount ?? 0)",
+    contextId: extensionWorld.id,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  await session.detach();
+  const countValue: unknown = evaluation.result.value;
+  return typeof countValue === "number" ? countValue : Number.NaN;
+}
+
+/** Wait until the count reaches a value or the wait runs out, and return the last count read. */
+async function countAfterWaiting(
+  context: BrowserContext,
+  page: Page,
+  expectedCount: number,
+): Promise<number> {
+  const deadline = Date.now() + COUNT_WAIT_MILLISECONDS;
+  let lastCount = await pagesChangedCount(context, page);
+  while (lastCount !== expectedCount && Date.now() < deadline) {
+    await page.waitForTimeout(200);
+    lastCount = await pagesChangedCount(context, page);
+  }
+  return lastCount;
+}
+
+/** Open a saved page in a fresh Chromium and read it, with or without the extension. */
+async function visitSavedPage(
+  savedPage: SavedPage,
+  withExtension: boolean,
+): Promise<{ shown: ShownPage; firstPaint: FirstPaintRecord; count: number }> {
+  const context = await openChromium(withExtension);
+  try {
+    await context.addInitScript(FIRST_PAINT_RECORDER);
+    const page = await context.newPage();
+    await page.goto(savedPage.address, { waitUntil: "load" });
+    await page.waitForFunction("window.noSaleFirstPaint && window.noSaleFirstPaint.firstFrameSeen");
+    const firstPaint = (await page.evaluate("window.noSaleFirstPaint")) as FirstPaintRecord;
+    const shown = await shownPage(page);
+    const expectedCount = savedPage.hasSale ? 1 : 0;
+    const count = withExtension
+      ? await countAfterWaiting(context, page, savedPage.hasSale ? expectedCount : -1)
+      : 0;
+    return { shown, firstPaint, count };
+  } finally {
+    await context.close();
+  }
+}
+
+for (const savedPage of savedPages()) {
+  describe(`${savedPage.fileName}, end to end`, () => {
+    it("shows no sale framing at any moment, keeps the price paid, and counts the page", async () => {
+      const withoutExtension = await visitSavedPage(savedPage, false);
+      const withExtension = await visitSavedPage(savedPage, true);
+
+      expect(withExtension.firstPaint.visibleAtInsertion, "EV-04, at insertion").toEqual([]);
+      expect(withExtension.firstPaint.visibleAtFirstFrame, "EV-04, at the first frame").toEqual([]);
+      expect(withExtension.shown.visibleFraming, "EV-02, after load").toEqual([]);
+      expect(withExtension.shown.pricesPaid, "EV-01, the price paid").toEqual(
+        withoutExtension.shown.pricesPaid,
+      );
+      if (savedPage.hasSale) {
+        expect(
+          withoutExtension.shown.visibleFraming.length,
+          "the page shows a sale",
+        ).toBeGreaterThan(0);
+        expect(withExtension.firstPaint.insertedCount, "framing was inserted").toBeGreaterThan(0);
+        expect(withExtension.shown.pricesPaid.length, "a price paid is shown").toBeGreaterThan(0);
+        expect(withExtension.count, "EV-05, counted once").toBe(1);
+      } else {
+        expect(withExtension.shown.bodyText, "EV-03, the page as sent").toBe(
+          withoutExtension.shown.bodyText,
+        );
+        expect(withExtension.count, "EV-05, not counted").toBe(0);
+      }
+    });
+  });
+}
