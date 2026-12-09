@@ -6,6 +6,11 @@
 import { PAGES_CHANGED_COUNT_KEY, pagesChangedCountFrom } from "./pages-changed-count.ts";
 import { type PopupView, popupView } from "./popup-view.ts";
 import {
+  PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY,
+  SEARCHES_COUNT_KEY,
+  searchCountsText,
+} from "./search-counts.ts";
+import {
   DEFAULT_SWITCH_STATE,
   SWITCH_STATE_KEY,
   type SwitchScope,
@@ -39,6 +44,7 @@ const offForLine = popupElement("off-for", HTMLParagraphElement);
 const scopeChoices = popupElement("scope", HTMLFieldSetElement);
 const errorLine = popupElement("error", HTMLParagraphElement);
 const countLine = popupElement("count", HTMLParagraphElement);
+const searchCountsLine = popupElement("search-counts", HTMLParagraphElement);
 const reloadHint = popupElement("reload-hint", HTMLElement);
 
 /** The switch as last read or written, or null when it could not be read. */
@@ -105,10 +111,21 @@ async function chooseScope(scope: SwitchScope): Promise<void> {
 
 /** Read the switch and the count, and draw them. */
 async function openPopup(): Promise<void> {
-  const stored = await chrome.storage.local.get([SWITCH_STATE_KEY, PAGES_CHANGED_COUNT_KEY]);
+  const stored = await chrome.storage.local.get([
+    SWITCH_STATE_KEY,
+    PAGES_CHANGED_COUNT_KEY,
+    SEARCHES_COUNT_KEY,
+    PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY,
+  ]);
   currentSwitchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
   currentPagesChangedCount = pagesChangedCountFrom(stored[PAGES_CHANGED_COUNT_KEY]);
   drawCurrent();
+  const searchCounts = searchCountsText(
+    pagesChangedCountFrom(stored[SEARCHES_COUNT_KEY]),
+    pagesChangedCountFrom(stored[PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY]),
+  );
+  searchCountsLine.textContent = searchCounts ?? "";
+  searchCountsLine.hidden = searchCounts === null;
 }
 
 switchControl.addEventListener("click", () => {

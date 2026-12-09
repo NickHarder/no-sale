@@ -13,6 +13,7 @@ export interface SavedPage {
   readonly fileName: string;
   readonly address: string;
   readonly savedAt: string;
+  readonly kind: "product" | "search";
   readonly hasSale: boolean;
   readonly shows: string;
 }
@@ -32,6 +33,7 @@ function isSavedPage(value: unknown): value is SavedPage {
     typeof entry.fileName === "string" &&
     typeof entry.address === "string" &&
     typeof entry.savedAt === "string" &&
+    (entry.kind === "product" || entry.kind === "search") &&
     typeof entry.hasSale === "boolean" &&
     typeof entry.shows === "string";
   return hasEveryField;
@@ -43,7 +45,7 @@ export function savedPages(): readonly SavedPage[] {
   const indexEntries: unknown = JSON.parse(indexText);
   if (!Array.isArray(indexEntries) || !indexEntries.every(isSavedPage)) {
     throw new SavedPagesIndexError(
-      "tests/pages/index.json must be a list of { fileName, address, savedAt, hasSale, shows }.",
+      "tests/pages/index.json must be a list of { fileName, address, savedAt, kind, hasSale, shows }.",
     );
   }
   return indexEntries;

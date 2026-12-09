@@ -4,7 +4,7 @@ title: "No Sale: the architecture"
 description: How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
 tags: [architecture]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T22:19:01Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-09T22:25:03Z }
 sources:
   - id: plan
     resource: /PLAN.md
@@ -553,6 +553,7 @@ included, and "No page may be slower to show than without the extension".[^users
 | DV-06 | The plan's phase 3: hide "coupon savings ("Save 20% with coupon")" | A coupon changes the price the shopper pays once applied, and the plan's first invariant is that the price paid "is always shown, exactly as the shop shows it"; the users' and the wireframes' open items recommend keeping it | Coupons stay as Amazon shows them until the owner decides; the plan's phase 3 line waits on that call |
 | DV-07 | The plan's phase 3: "countdowns and "% claimed" bars" | On 2026-12-09, Amazon's deals page and six of its deals showed only a "Limited time deal" badge, with no visible countdown and no "% claimed" bar; the countdown's labels sit inside the badge, which the deal-badge rule hides whole | The deal-badge rule covers the countdown inside the badge; a "% claimed" bar gets its rule when a saved page shows one |
 | DV-08 | The architecture's guard: each price-block rule applies only to a block that holds `.priceToPay` | In all six product pages the audit saved, `.savingsPercentage` comes about 220 bytes before `.priceToPay` in the HTML, so the guarded rule matches only once both are parsed; the end-to-end first-paint check finds nothing visible at insertion, but a page served whole cannot show a network chunk that ends between the two | Kept: the guard protects the price paid, the stronger invariant; the gap is a known blind spot, seen only if a chunk boundary falls in those bytes |
+| DV-09 | The plan's phase 4 test: "a sponsored card and a card with no sale are left as they were" | Neither search the saver kept on 2026-12-09 held a sponsored card: Amazon served none to the signed-out build container, so how a sponsored card is marked today was not seen, and no rule could be tested against it | Every card is treated alike, as the wireframes recommend; a card with no sale is left as it was (EV-10). The owner decides; a sponsored card's rule waits for a saved page that shows one |
 
 Anything the tracer bullet shows to be wrong here gets its row before phase 2 starts.
 

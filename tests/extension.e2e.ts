@@ -13,6 +13,7 @@
  * - EV-08: the toolbar switch, end to end.
  * - EV-09: deal badges hidden with the rest, and nothing shown when Amazon redraws the price block
  *   and the badge after load, as it does when a size or colour is picked.
+ * - EV-10: search cards, and a card added after load, as the page adds them on scroll.
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,7 +37,13 @@ const FRAMING_SELECTOR = [
   "#ppd .a-text-price[data-a-strike='true']",
   "[id^='sims-simsContainer_feature_div'] .a-text-price[data-a-strike='true']",
   "#ppd .dealBadge[data-csa-c-owner='DealsX']",
+  "[data-component-type='s-search-result'] .a-text-price[data-a-strike='true']",
+  "[data-component-type='s-search-result'] .a-badge[data-a-badge-type='deal']",
 ].join(", ");
+
+/** The prices paid: a product page's, and each search card's. */
+const PRICE_PAID_SELECTOR =
+  ".priceToPay, [data-component-type='s-search-result'] .a-price:not(.a-text-price)";
 
 /** How long the count is waited for after load, in milliseconds. */
 const COUNT_WAIT_MILLISECONDS = 5000;
@@ -136,17 +143,20 @@ async function openChromium(withExtension: boolean): Promise<BrowserContext> {
 
 /** Read what the page shows: its prices paid, any visible framing, and its visible text. */
 async function shownPage(page: Page): Promise<ShownPage> {
-  const shown = await page.evaluate((framingSelector) => {
-    const visibleTextOf = (element: Element): string =>
-      (element.textContent ?? "").replace(/\s+/g, " ").trim();
-    const pricesPaid = Array.from(document.querySelectorAll(".priceToPay"))
-      .filter((pricePaid) => pricePaid.checkVisibility())
-      .map(visibleTextOf);
-    const visibleFraming = Array.from(document.querySelectorAll(framingSelector))
-      .filter((framingElement) => framingElement.checkVisibility())
-      .map(visibleTextOf);
-    return { pricesPaid, visibleFraming, bodyText: document.body.innerText };
-  }, FRAMING_SELECTOR);
+  const shown = await page.evaluate(
+    ({ framingSelector, pricePaidSelector }) => {
+      const visibleTextOf = (element: Element): string =>
+        (element.textContent ?? "").replace(/\s+/g, " ").trim();
+      const pricesPaid = Array.from(document.querySelectorAll(pricePaidSelector))
+        .filter((pricePaid) => pricePaid.checkVisibility())
+        .map(visibleTextOf);
+      const visibleFraming = Array.from(document.querySelectorAll(framingSelector))
+        .filter((framingElement) => framingElement.checkVisibility())
+        .map(visibleTextOf);
+      return { pricesPaid, visibleFraming, bodyText: document.body.innerText };
+    },
+    { framingSelector: FRAMING_SELECTOR, pricePaidSelector: PRICE_PAID_SELECTOR },
+  );
   return shown;
 }
 
@@ -346,6 +356,65 @@ describe("a redraw after load, end to end (EV-09)", () => {
       );
       expect(afterRedraw.visibleAtInsertion, "nothing shown when drawn again").toEqual([]);
       expect((await shownPage(page)).visibleFraming, "nothing shown after").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("a search card added after load, end to end (EV-10)", () => {
+  it("shows no framing on a card the page adds as it scrolls", async () => {
+    const searchPage = savedPages().find((savedPage) => savedPage.kind === "search");
+    expect(searchPage, "a saved search page").toBeDefined();
+    if (searchPage === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      await context.addInitScript(FIRST_PAINT_RECORDER);
+      const page = await context.newPage();
+      await page.goto(searchPage.address, { waitUntil: "load" });
+      await page.waitForFunction(
+        "window.noSaleFirstPaint && window.noSaleFirstPaint.firstFrameSeen",
+      );
+      const insertedBeforeScroll = Number(
+        await page.evaluate("window.noSaleFirstPaint.insertedCount"),
+      );
+      const addedCardCount = await page.evaluate(() => {
+        const resultsList = document.querySelector(".s-main-slot");
+        const saleCards = Array.from(
+          document.querySelectorAll("[data-component-type='s-search-result']"),
+        ).filter((card) => card.querySelector(".a-text-price[data-a-strike='true']") !== null);
+        for (const saleCard of saleCards.slice(0, 3)) {
+          resultsList?.append(saleCard.cloneNode(true));
+        }
+        return Math.min(saleCards.length, 3);
+      });
+      await page.waitForTimeout(300);
+      const afterScroll = (await page.evaluate("window.noSaleFirstPaint")) as FirstPaintRecord;
+      expect(addedCardCount, "cards added").toBeGreaterThan(0);
+      expect(afterScroll.insertedCount, "framing added").toBeGreaterThan(insertedBeforeScroll);
+      expect(afterScroll.visibleAtInsertion, "nothing shown when added").toEqual([]);
+      expect((await shownPage(page)).visibleFraming, "nothing shown after").toEqual([]);
+
+      const readCount = async (countKey: string): Promise<unknown> =>
+        evaluateInExtensionWorld(
+          context,
+          page,
+          `chrome.storage.local.get('${countKey}').then((stored) => stored['${countKey}'] ?? 0)`,
+        );
+      await expect
+        .poll(() => readCount("searchesCount"), { message: "the search counted" })
+        .toBe(1);
+      const productPage = savedPages().find((savedPage) => savedPage.kind === "product");
+      if (productPage !== undefined) {
+        await page.goto(productPage.address, { waitUntil: "load", referer: searchPage.address });
+        await expect
+          .poll(() => readCount("productPagesFromSearchCount"), {
+            message: "the product page opened from the search counted",
+          })
+          .toBe(1);
+      }
     } finally {
       await context.close();
     }
