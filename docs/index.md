@@ -2,6 +2,10 @@
 okf_version: "0.2"
 ---
 
+# Architecture
+
+* [No Sale: the architecture](ARCHITECTURE.md) - How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
+
 # Audit
 
 * [Audit: what No Sale builds on](AUDIT.md) - The audit of Amazon's sale pages and Chrome's extension platform that No Sale builds on, with what each finding changes in the plan.
