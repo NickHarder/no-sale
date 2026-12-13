@@ -134,6 +134,9 @@ function cardSaleFramingElements(document: Document): Element[] {
       CARD_DEAL_BADGE_TEXT_PATTERN.test((element.textContent ?? "").trim()) &&
       isInCardArea(element),
   );
+  const spacersAfterSharesSaved = sharesSaved
+    .map((shareSaved) => shareSaved.nextElementSibling)
+    .filter((sibling): sibling is Element => sibling?.matches(".a-letter-space") === true);
   const spokenLabels = Array.from(document.querySelectorAll(".a-offscreen")).filter(
     (element) =>
       CARD_PRICE_LABEL_PATTERN.test((element.textContent ?? "").trim()) && isInCardArea(element),
@@ -142,6 +145,7 @@ function cardSaleFramingElements(document: Document): Element[] {
     ...struckPrices,
     ...labels,
     ...sharesSaved,
+    ...spacersAfterSharesSaved,
     ...dealBadges,
     ...dealBadgeWords,
     ...spokenLabels,
