@@ -61,6 +61,14 @@ const STRUCK_THROUGH_PRICE = ".a-text-price[data-a-strike='true']";
 /** A struck-through price in a carousel: marked as above, or a plain struck-through span. */
 const CAROUSEL_STRUCK_THROUGH_PRICE = `:is(${STRUCK_THROUGH_PRICE}, .a-text-strike)`;
 
+/**
+ * A row that a screen reader's copy of a "was" price sits just before: Amazon writes the copy's
+ * text into the row's `aria-hidden`, so the row is told by that, and not by a child alone, since
+ * happy-dom, the unit tests' DOM, reads `:has(+ a > b)` as `:has(+ a)`.
+ */
+const SPOKEN_COPY_ROW =
+  ":is([aria-hidden^='List'], [aria-hidden^='Typical'], [aria-hidden^='Was'], [aria-hidden^='New'])";
+
 /** The rules, in the order the stylesheet writes them. */
 export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
   {
@@ -68,6 +76,27 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     selector: `${RECOGNISED_PRICE_BLOCK} .basisPrice${NEVER_THE_PRICE_PAID}`,
     reason:
       'The "List Price", "Typical price" or "New Condition Price" beside the price paid, its struck-through price with it (ARCH-01).',
+    countsThePage: true,
+  },
+  {
+    name: "was-price-explainer",
+    selector: `${RECOGNISED_PRICE_BLOCK} .basisPriceLegalMessage${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'The "ⓘ" beside the "was" price, "Learn more about Amazon pricing and savings", which explains a price no longer shown; left alone, it hangs under the price paid.',
+    countsThePage: true,
+  },
+  {
+    name: "was-price-row",
+    selector: `${RECOGNISED_PRICE_BLOCK} .apex-basisprice-feature${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'The whole row of the "was" price: its label, its struck-through price, the "ⓘ" and the screen reader\'s copy ("List Price: $219.99"), so no empty line is left under the price paid (the wireframes\' accessibility floor).',
+    countsThePage: true,
+  },
+  {
+    name: "was-price-spoken",
+    selector: `${RECOGNISED_PRICE_BLOCK} .apex-basisprice-offscreen-label${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'The screen reader\'s copy of the "was" price ("List Price: $219.99"), which sits beside the visible one, not inside it: a screen reader must not say it either (the wireframes\' accessibility floor).',
     countsThePage: true,
   },
   {
@@ -112,6 +141,34 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     countsThePage: false,
   },
   {
+    name: "carousel-share-saved-link",
+    selector: `${ANY_CAROUSEL} a:has(> [class*='apex-savings-percent'])${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'The link a similar-items card wraps around its "-30%" alone: left, it is a tab stop with no name (the wireframes\' accessibility floor).',
+    countsThePage: false,
+  },
+  {
+    name: "carousel-share-saved-space",
+    selector: `${ANY_CAROUSEL} [class*='apex-savings-percent'] + .a-letter-space${NEVER_THE_PRICE_PAID}`,
+    reason:
+      "The space after a carousel card's \"-30%\", which would push the price paid in from the card's edge.",
+    countsThePage: false,
+  },
+  {
+    name: "carousel-was-price-link",
+    selector: `${ANY_CAROUSEL} a:has(.a-text-strike):not(:has(img))${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'The link a similar-items card wraps around its "List:" row alone, never one around a picture, as a title link is: left, it is a tab stop with no name (the wireframes\' accessibility floor).',
+    countsThePage: false,
+  },
+  {
+    name: "carousel-was-price-spoken",
+    selector: `${ANY_CAROUSEL} .a-offscreen:has(+ ${SPOKEN_COPY_ROW} > ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      "The screen reader's copy of a sponsored card's \"List:\" price, beside the row it copies (the wireframes' accessibility floor, DV-09).",
+    countsThePage: false,
+  },
+  {
     name: "carousel-deal-badge",
     selector: `${ANY_CAROUSEL} :is([id$='_dealsXbadge-badge'], [class*='savingsRioCompliantBadgeWrapper'])${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
@@ -119,10 +176,24 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     countsThePage: false,
   },
   {
+    name: "carousel-deal-badge-link",
+    selector: `${ANY_CAROUSEL} a:has(> [id$='_dealsXbadge-badge'])${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      "The link a sponsored card wraps around its deal badge alone: left, it is a tab stop with no name (the wireframes' accessibility floor, DV-09).",
+    countsThePage: false,
+  },
+  {
     name: "card-was-price-row",
     selector: `${SEARCH_RESULTS} :is(div, span):has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
       'The row of a search card, or of a card in a sponsored carousel among the results, that holds a struck-through price and its label ("List:", "Typical:"), unless the row also holds the price paid (UC-03, DV-09).',
+    countsThePage: true,
+  },
+  {
+    name: "card-was-price-spoken",
+    selector: `${SEARCH_RESULTS} .a-offscreen:has(+ ${SPOKEN_COPY_ROW} > ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      "The screen reader's copy of a search card's \"List:\" price, beside the row it copies (the wireframes' accessibility floor).",
     countsThePage: true,
   },
   {
@@ -137,6 +208,13 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     selector: `${SEARCH_RESULTS} .a-badge[data-a-badge-type='deal']${NEVER_THE_PRICE_PAID}`,
     reason:
       'A search card\'s deal badge ("Holiday deal", "Deal selling fast"), sponsored or not; "Overall Pick" is a status badge and stays (DQ-04, DV-09).',
+    countsThePage: true,
+  },
+  {
+    name: "card-deal-badge-link",
+    selector: `${SEARCH_RESULTS} a:has(.a-badge[data-a-badge-type='deal']):not(:has(img))${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      "The link a search card wraps around its deal badge alone, never one around a picture: left, it is a tab stop with no name (the wireframes' accessibility floor).",
     countsThePage: true,
   },
 ];

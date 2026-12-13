@@ -4,7 +4,8 @@
  *
  * - EV-01, the price paid untouched: no rule matches `.priceToPay`, an element holding it, or one
  *   inside it, and every sale page keeps a price paid that no rule hides.
- * - EV-02, the framing hidden in every copy: every "was" price and share saved in a price block,
+ * - EV-02, the framing hidden in every copy: every "was" price, the button that explains it ("Learn
+ *   more about Amazon pricing and savings") and every share saved in a price block,
  *   every struck-through price of the product's part of the page, and every card's struck-through
  *   price, its label and its share saved in every carousel, sponsored or not (DV-09), is hidden by
  *   a rule, the hidden "Used" row and the size and colour choices included; the stylesheet has a
@@ -21,6 +22,9 @@
  *   whole.
  * - DV-06, coupons stay: no rule hides a coupon or anything inside one (the owner's call,
  *   2026-12-13).
+ * - The wireframes' accessibility floor: a screen reader's copy of a "was" price ("List Price:
+ *   $219.99", "List: $88.95") is hidden with it, no link is left with text but nothing to show (a
+ *   tab stop with no name), and no rule hides text that is not framing, such as a product's title.
  */
 import { describe, expect, it } from "vitest";
 
@@ -130,7 +134,18 @@ function cardSaleFramingElements(document: Document): Element[] {
       CARD_DEAL_BADGE_TEXT_PATTERN.test((element.textContent ?? "").trim()) &&
       isInCardArea(element),
   );
-  return [...struckPrices, ...labels, ...sharesSaved, ...dealBadges, ...dealBadgeWords];
+  const spokenLabels = Array.from(document.querySelectorAll(".a-offscreen")).filter(
+    (element) =>
+      CARD_PRICE_LABEL_PATTERN.test((element.textContent ?? "").trim()) && isInCardArea(element),
+  );
+  return [
+    ...struckPrices,
+    ...labels,
+    ...sharesSaved,
+    ...dealBadges,
+    ...dealBadgeWords,
+    ...spokenLabels,
+  ];
 }
 
 /** The product's own part of the page, whose struck-through prices are framing. */
@@ -159,12 +174,61 @@ function isHiddenByRules(element: Element): boolean {
   return isHidden;
 }
 
+/** Return the text of an element that no rule hides, its hidden parts left out. */
+function shownTextOf(element: Element): string {
+  if (isHiddenByRules(element)) {
+    return "";
+  }
+  const shownText = Array.from(element.childNodes)
+    .map((childNode) =>
+      childNode instanceof Element ? shownTextOf(childNode) : (childNode.textContent ?? ""),
+    )
+    .join("");
+  return shownText;
+}
+
+/**
+ * Return the links a rule has emptied: a link that holds text, none of it shown, and no picture,
+ * which Chrome would still stop on with Tab, with no name to read.
+ */
+function emptiedLinks(document: Document): Element[] {
+  const links = Array.from(document.querySelectorAll("a[href]")).filter(
+    (link) =>
+      !isHiddenByRules(link) &&
+      link.querySelector("img") === null &&
+      (link.textContent ?? "").trim() !== "" &&
+      shownTextOf(link).trim() === "",
+  );
+  return links;
+}
+
+/**
+ * What a rule may hide: prices, shares saved, the labels and badges of a sale and the countdown a
+ * deal badge holds, and nothing else.
+ */
+const FRAMING_WORDS_PATTERN =
+  /\$[\d,]+(\.\d{2})?|-?\d{1,2}%|(List|Typical|Was|New|New Condition)( price| Price)?:|Limited time deal|Deal of the Day|Holiday deal|Deal selling fast|Ends in|NO_OF_[A-Z]+|hours?|minutes?|seconds?|null|\s+/gi;
+
+/** Return the text of an element left once its framing words are taken out, popovers skipped. */
+function nonFramingTextOf(element: Element): string {
+  const copiedElement = element.cloneNode(true) as Element;
+  for (const popover of Array.from(copiedElement.querySelectorAll(".a-popover-preload"))) {
+    popover.remove();
+  }
+  const leftText = (copiedElement.textContent ?? "").replace(FRAMING_WORDS_PATTERN, "");
+  return leftText;
+}
+
 /** Return the sale framing the page shows: what a shopper must not see. */
 function saleFramingElements(document: Document): Element[] {
   const framingInPriceBlocks = Array.from(document.querySelectorAll(PRICE_BLOCK_SELECTOR))
     .filter((priceBlock) => priceBlock.querySelector(".priceToPay") !== null)
     .flatMap((priceBlock) =>
-      Array.from(priceBlock.querySelectorAll(".basisPrice, .savingsPercentage")),
+      Array.from(
+        priceBlock.querySelectorAll(
+          ".basisPrice, .basisPriceLegalMessage, .apex-basisprice-offscreen-label, .savingsPercentage",
+        ),
+      ),
     );
   const struckPricesOfTheProduct = Array.from(
     document.querySelectorAll(".a-text-price[data-a-strike='true']"),
@@ -249,6 +313,20 @@ for (const savedPage of savedPages()) {
         isHiddenByRules(card),
       );
       expect(hiddenCards).toEqual([]);
+    });
+
+    it("the accessibility floor: leaves no link with text but nothing to show", () => {
+      const emptied = emptiedLinks(document).map((link) =>
+        link.outerHTML.replace(/\s+/g, " ").slice(0, 120),
+      );
+      expect(emptied).toEqual([]);
+    });
+
+    it("hides no text that is not framing, such as a product's title", () => {
+      const hiddenText = elementsMatchedByRules(document)
+        .map(nonFramingTextOf)
+        .filter((leftText) => leftText.length > 0);
+      expect(hiddenText).toEqual([]);
     });
 
     it("EV-01: no rule matches the price paid, an element holding it, or one inside it", () => {

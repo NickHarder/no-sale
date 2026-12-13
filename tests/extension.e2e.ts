@@ -17,6 +17,9 @@
  * - EV-10: search cards, and a card added after load, as the page adds them on scroll.
  * - DV-09: the carousels' cards, sponsored or not, and the sponsored carousels inside the search
  *   results, the same way.
+ * - The wireframes' accessibility floor, in Chromium itself: no screen reader's copy of a "was"
+ *   price is left ("List Price: $219.99", "List: $88.95"), and no link the rules emptied is left
+ *   for Tab to stop on.
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,6 +43,7 @@ const EXTENSION_NAME = "No Sale";
  */
 const FRAMING_SELECTOR = [
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPrice",
+  "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPriceLegalMessage",
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .savingsPercentage",
   "#ppd .a-text-price[data-a-strike='true']",
   "#ppd .dealBadge[data-csa-c-owner='DealsX']",
@@ -106,7 +110,12 @@ interface ShownPage {
   readonly pricesPaid: readonly string[];
   readonly visibleFraming: readonly string[];
   readonly productPartText: string;
+  readonly spokenWasPrices: readonly string[];
+  readonly emptiedLinks: readonly string[];
 }
+
+/** The start of a screen reader's copy of a "was" price, as Amazon writes it. */
+const SPOKEN_WAS_PRICE_PATTERN_SOURCE = "^(List|Typical|Was|New|New Condition)( price| Price)?:";
 
 /** The product's own part of a product page, apart from its carousels. */
 const PRODUCT_PART_SELECTOR = "#ppd";
@@ -156,7 +165,7 @@ async function openChromium(withExtension: boolean): Promise<BrowserContext> {
 /** Read what the page shows: its prices paid, any visible framing, and its product part's text. */
 async function shownPage(page: Page): Promise<ShownPage> {
   const shown = await page.evaluate(
-    ({ framingSelector, pricePaidSelector, productPartSelector }) => {
+    ({ framingSelector, pricePaidSelector, productPartSelector, spokenWasPricePatternSource }) => {
       const visibleTextOf = (element: Element): string =>
         (element.textContent ?? "").replace(/\s+/g, " ").trim();
       const pricesPaid = Array.from(document.querySelectorAll(pricePaidSelector))
@@ -167,12 +176,31 @@ async function shownPage(page: Page): Promise<ShownPage> {
         .map(visibleTextOf);
       const productPart = document.querySelector<HTMLElement>(productPartSelector);
       const productPartText = productPart?.innerText ?? "";
-      return { pricesPaid, visibleFraming, productPartText };
+      const spokenWasPricePattern = new RegExp(spokenWasPricePatternSource);
+      const spokenWasPrices = Array.from(
+        document.querySelectorAll(".a-offscreen, .apex-basisprice-offscreen-label"),
+      )
+        .filter(
+          (spokenCopy) =>
+            spokenCopy.checkVisibility() && spokenWasPricePattern.test(visibleTextOf(spokenCopy)),
+        )
+        .map(visibleTextOf);
+      const emptiedLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))
+        .filter(
+          (link) =>
+            link.checkVisibility() &&
+            link.querySelector("img") === null &&
+            visibleTextOf(link) !== "" &&
+            link.innerText.trim() === "",
+        )
+        .map((link) => link.outerHTML.replace(/\s+/g, " ").slice(0, 100));
+      return { pricesPaid, visibleFraming, productPartText, spokenWasPrices, emptiedLinks };
     },
     {
       framingSelector: FRAMING_SELECTOR,
       pricePaidSelector: PRICE_PAID_SELECTOR,
       productPartSelector: PRODUCT_PART_SELECTOR,
+      spokenWasPricePatternSource: SPOKEN_WAS_PRICE_PATTERN_SOURCE,
     },
   );
   return shown;
@@ -270,6 +298,8 @@ for (const savedPage of savedPages()) {
       expect(withExtension.firstPaint.visibleAtInsertion, "EV-04, at insertion").toEqual([]);
       expect(withExtension.firstPaint.visibleAtFirstFrame, "EV-04, at the first frame").toEqual([]);
       expect(withExtension.shown.visibleFraming, "EV-02, after load").toEqual([]);
+      expect(withExtension.shown.spokenWasPrices, "no 'was' price for a screen reader").toEqual([]);
+      expect(withExtension.shown.emptiedLinks, "no emptied link for Tab to stop on").toEqual([]);
       expect(withExtension.shown.pricesPaid, "EV-01, the price paid").toEqual(
         withoutExtension.shown.pricesPaid,
       );
@@ -315,11 +345,58 @@ describe("the toolbar switch, end to end (EV-08)", () => {
       const switchControl = popupPage.getByRole("switch");
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
       await expect.poll(() => popupPage.locator("#count").textContent()).toBe("1 page changed");
+      const rulesBelowTheText = await popupPage.evaluate(() => {
+        const sections = Array.from(document.querySelectorAll("section"));
+        const lastIndexWithText = sections.findLastIndex(
+          (section) => section.checkVisibility() && section.innerText.trim() !== "",
+        );
+        const lastSectionWithText = sections[lastIndexWithText];
+        const borderWidths = [
+          lastSectionWithText === undefined
+            ? "no section with text"
+            : getComputedStyle(lastSectionWithText).borderBottomWidth,
+          ...sections
+            .slice(lastIndexWithText + 1)
+            .flatMap((section) => [
+              getComputedStyle(section).borderTopWidth,
+              getComputedStyle(section).borderBottomWidth,
+            ]),
+        ];
+        return borderWidths.filter((borderWidth) => borderWidth !== "0px");
+      });
+      expect(rulesBelowTheText, "no rule drawn below the popup's last text").toEqual([]);
+      await popupPage.keyboard.press("Tab");
+      const focusRing = await popupPage.evaluate(() => {
+        const focusedElement = document.activeElement;
+        if (!(focusedElement instanceof HTMLElement)) {
+          return null;
+        }
+        const focusedStyle = getComputedStyle(focusedElement);
+        return {
+          role: focusedElement.getAttribute("role"),
+          outlineStyle: focusedStyle.outlineStyle,
+          outlineColor: focusedStyle.outlineColor,
+          textColor: getComputedStyle(document.body).color,
+        };
+      });
+      const liveRegion = popupPage.getByRole("status");
+      expect(await liveRegion.count(), "a live region, there before it speaks").toBe(1);
+      expect(await liveRegion.textContent(), "silent until the switch is used").toBe("");
+      expect(focusRing?.role, "the switch, first in the tab order").toBe("switch");
+      expect(focusRing?.outlineStyle, "a focus ring").toBe("solid");
+      expect(
+        focusRing?.outlineColor,
+        "the focus ring in the text's own colour, which keeps its contrast in light and dark",
+      ).toBe(focusRing?.textColor);
 
       await switchControl.click();
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("false");
       await expect.poll(() => popupPage.locator("#off-for").textContent()).toMatch(/^Off for /);
-      await expect.poll(() => popupPage.locator("#reload-hint").isVisible()).toBe(true);
+      await expect
+        .poll(() => popupPage.getByRole("status").textContent(), {
+          message: "the reload hint, said by the live region",
+        })
+        .toBe("Reload the page to see the change.");
 
       await shopPage.reload({ waitUntil: "load" });
       await expect

@@ -82,6 +82,11 @@ describe("the manifest", () => {
     expect(matchedPages).toEqual([AMAZON_PAGES]);
   });
 
+  it("suggests a keyboard shortcut that opens the popup (the wireframes' accessibility floor)", () => {
+    const commands = manifest.commands as Record<string, { suggested_key?: { default?: string } }>;
+    expect(commands?._execute_action?.suggested_key?.default).toMatch(/^(Ctrl|Alt)\+/);
+  });
+
   it("loads no code from anywhere but its package", () => {
     const manifestText = JSON.stringify(manifest);
     expect(manifestText).not.toMatch(/https?:\/\/(?!www\.amazon\.com\/\*)/);
