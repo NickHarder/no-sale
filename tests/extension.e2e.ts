@@ -45,6 +45,7 @@ const FRAMING_SELECTOR = [
   "#ppd .dealBadge[data-csa-c-owner='DealsX']",
   "[id^='sims-'] :is(.a-text-price[data-a-strike='true'], .a-text-strike)",
   "[id^='sims-'] [class*='apex-savings-percent']",
+  "[id^='sims-'] :is([id$='_dealsXbadge-badge'], [class*='savingsRioCompliantBadgeWrapper'])",
   ".s-main-slot .a-text-price[data-a-strike='true']",
   ".s-main-slot .a-badge[data-a-badge-type='deal']",
 ].join(", ");

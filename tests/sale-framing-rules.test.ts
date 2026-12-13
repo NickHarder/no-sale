@@ -66,6 +66,13 @@ const CARD_PRICE_PAID_SELECTOR = ".a-price:not(.a-text-price)";
 /** The label Amazon writes before a struck-through price on a card. */
 const CARD_PRICE_LABEL_PATTERN = /^(List|Typical|Was)( price)?:/;
 
+/**
+ * A deal badge on a card, as a shopper reads it, whatever Amazon's markup: the badges the
+ * wireframes' list names as sale framing (their open item 4).
+ */
+const CARD_DEAL_BADGE_TEXT_PATTERN =
+  /^(Limited time deal|Deal of the Day|Holiday deal|Deal selling fast)$/i;
+
 /** A card's share saved, as a shopper reads it: "-30%". */
 const CARD_SHARE_SAVED_PATTERN = /^-\d{1,2}%$/;
 
@@ -94,7 +101,8 @@ function searchCards(document: Document): Element[] {
 
 /**
  * Return the sale framing of every card, in the carousels and the search results: struck prices,
- * the label beside each ("List:"), shares saved ("-30%") and deal badges.
+ * the label beside each ("List:"), shares saved ("-30%") and deal badges, Amazon's `.a-badge` or
+ * any element that reads as one.
  */
 function cardSaleFramingElements(document: Document): Element[] {
   const struckPrices = Array.from(document.querySelectorAll(CARD_STRUCK_PRICE_SELECTOR)).filter(
@@ -116,7 +124,13 @@ function cardSaleFramingElements(document: Document): Element[] {
   const dealBadges = Array.from(
     document.querySelectorAll(".a-badge[data-a-badge-type='deal']"),
   ).filter(isInCardArea);
-  return [...struckPrices, ...labels, ...sharesSaved, ...dealBadges];
+  const dealBadgeWords = Array.from(document.querySelectorAll("span, div")).filter(
+    (element) =>
+      element.children.length === 0 &&
+      CARD_DEAL_BADGE_TEXT_PATTERN.test((element.textContent ?? "").trim()) &&
+      isInCardArea(element),
+  );
+  return [...struckPrices, ...labels, ...sharesSaved, ...dealBadges, ...dealBadgeWords];
 }
 
 /** The product's own part of the page, whose struck-through prices are framing. */

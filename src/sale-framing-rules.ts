@@ -112,6 +112,13 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     countsThePage: false,
   },
   {
+    name: "carousel-deal-badge",
+    selector: `${ANY_CAROUSEL} :is([id$='_dealsXbadge-badge'], [class*='savingsRioCompliantBadgeWrapper'])${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'A carousel card\'s deal badge ("Limited time deal", "Holiday deal"), sponsored or not: the sponsored carousels mark it by an id ending "_dealsXbadge-badge", the similar-items carousels by a class with a hash in it (DV-09).',
+    countsThePage: false,
+  },
+  {
     name: "card-was-price-row",
     selector: `${SEARCH_RESULTS} :is(div, span):has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
