@@ -4,4 +4,4 @@
 
 # Subdirectories
 
-* [2026-12-13-zero-context](2026-12-13-zero-context/index.md) - 9 files.
+* [2026-12-13-zero-context](2026-12-13-zero-context/index.md) - 5 concepts: Review Report.
