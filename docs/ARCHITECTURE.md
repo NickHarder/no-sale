@@ -4,7 +4,7 @@ title: "No Sale: the architecture"
 description: How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
 tags: [architecture]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-13T03:35:37Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T03:38:04Z }
 sources:
   - id: plan
     resource: /PLAN.md
@@ -336,7 +336,7 @@ a moment after the first paint, which is what the shopper asked for.
 | The content script | `src/content-script.ts`, bundled to `dist/content-script.js` | Asks each rule's selector in turn whether it matches, so a selector Chrome cannot read costs only its own answer; on a match of a rule of the page's own sale, adds one to the count (the carousels' rules are not asked) | 1; the switch in 2, the watcher in 3 |
 | The build | `tools/build-extension.ts` | Writes `dist/`; rolldown bundles each entry | 1; the popup's entry in 2 |
 | The popup | `src/popup.html`, `src/popup.ts`, `src/settings.ts` | SC-03 | 2 |
-| The card rules | `src/listing-cards.ts` | The search cards' selectors, joined into the same stylesheet | 4 |
+| The card rules | `src/sale-framing-rules.ts`, beside the product page's (the plan's `src/listing-cards.ts` was not needed) | The search cards' selectors, in the same list and so the same stylesheet | 4 |
 | The store package | `store/`, a packaging step in CI | The listing, the privacy policy, the zip of `dist/` | 5 |
 
 ### Capabilities
@@ -553,7 +553,7 @@ included, and "No page may be slower to show than without the extension".[^users
 | DV-06 | The plan's phase 3: hide "coupon savings ("Save 20% with coupon")" | A coupon changes the price the shopper pays once applied, and the plan's first invariant is that the price paid "is always shown, exactly as the shop shows it"; the users' and the wireframes' open items recommend keeping it | Coupons stay as Amazon shows them: the owner's call on 2026-12-13, "keep coupons visible". `tests/sale-framing-rules.test.ts` holds that no rule hides a coupon or anything inside one, on a product page and on a search page |
 | DV-07 | The plan's phase 3: "countdowns and "% claimed" bars" | On 2026-12-09, Amazon's deals page and six of its deals showed only a "Limited time deal" badge, with no visible countdown and no "% claimed" bar; the countdown's labels sit inside the badge, which the deal-badge rule hides whole | The deal-badge rule covers the countdown inside the badge; a "% claimed" bar gets its rule when a saved page shows one |
 | DV-08 | The architecture's guard: each price-block rule applies only to a block that holds `.priceToPay` | In all six product pages the audit saved, `.savingsPercentage` comes about 220 bytes before `.priceToPay` in the HTML, so the guarded rule matches only once both are parsed; the end-to-end first-paint check finds nothing visible at insertion, but a page served whole cannot show a network chunk that ends between the two | Kept: the guard protects the price paid, the stronger invariant; the gap is a known blind spot, seen only if a chunk boundary falls in those bytes |
-| DV-09 | The plan's phase 4 test: "a sponsored card and a card with no sale are left as they were" | Neither search the saver kept on 2026-12-09 held a sponsored card. On 2026-12-13 it kept a product page with two sponsored carousels (`#sims-sponsoredProducts_feature_div_0`, `#sims-sponsoredProducts2_feature_div_0`) and a search page with a sponsored "featured" carousel inside the results list, outside every `s-search-result` card. The same pages showed that the similar-items carousels write their struck-through price as a plain `.a-text-strike` span and their share saved in a class with a hash in it (`_cDEzb_apex-savings-percent_nsC2Z`), which the phase 1 carousel rule did not match; and a carousel's deal badge is not Amazon's `.a-badge` but an id ending `_dealsXbadge-badge` (sponsored) or a hashed `savingsRioCompliantBadgeWrapper` class (similar items), seen live on 2026-12-13 and already in four saved pages | Sponsored savings are hidden like any other: the owner's call on 2026-12-13, "hide sponsored savings too". Every carousel of a product page (`[id^='sims-']`), sponsored or not, loses its struck-through prices, its "List:" rows, its shares saved and its deal badges; the search rules cover the whole results list (`.s-main-slot`), its sponsored carousels included; the "Sponsored" label stays, and a card with no sale is left as it was (EV-10). The carousels' rules hide but do not count a page: a product with no sale of its own is not counted for the savings of the products beside it (NS-01) |
+| DV-09 | The plan's phase 4 test: "a sponsored card and a card with no sale are left as they were" | Neither search the saver kept on 2026-12-09 held a sponsored card. On 2026-12-13 it kept a product page with two sponsored carousels (`#sims-sponsoredProducts_feature_div_0`, `#sims-sponsoredProducts2_feature_div_0`) and a search page with a sponsored "featured" carousel inside the results list, outside every `s-search-result` card. The same pages showed that the similar-items carousels write their struck-through price as a plain `.a-text-strike` span and their share saved in a class with a hash in it (`_cDEzb_apex-savings-percent_nsC2Z`), which the phase 1 carousel rule did not match; and a carousel's deal badge is not Amazon's `.a-badge` but an id ending `_dealsXbadge-badge` (sponsored) or a hashed `savingsRioCompliantBadgeWrapper` class (similar items), seen live on 2026-12-13 and already in four saved pages | Sponsored savings are hidden like any other: the owner's call on 2026-12-13, "hide sponsored savings too". Every carousel of a product page (`[id^='sims-']`), sponsored or not, loses its struck-through prices, its "List:" rows, its shares saved and its deal badges; the search rules cover the whole results list (`.s-main-slot`), its sponsored carousels included; the "Sponsored" label stays, and a card with no sale is left as it was (EV-10). A call made for the owner, beyond their words and open for their word: the carousels' rules hide but do not count a page, so a product with no sale of its own is not counted for the savings of the products beside it (NS-01) |
 
 Anything the tracer bullet shows to be wrong here gets its row before phase 2 starts.
 
@@ -740,9 +740,14 @@ draft's recommendations, each for your word on the review page.
 11. **The switch, phase 2:** the attribute the stylesheet reads, as decided above; phase 2
     confirms it.
 12. **What the count counts** (the wireframes' item 12). Confirmed: a page load on which at least
-    one rule matched; a page with no sale does not move it, and a reload does.
+    one rule of the page's own sale matched; a page with no sale does not move it, and a reload
+    does.
 13. **A page when the switch cannot be read** (the wireframes' item 13). Confirmed by the design:
     changed as before, since hiding is the stylesheet's default.
+14. **A page whose only framing is in its carousels** (DV-09, 2026-12-13). Its carousels' savings
+    are hidden, by your call, but the page is not counted: NS-01 counts sale pages decided on, and
+    the product on it has no sale. The other way counts it, and the north star then rises with
+    every carousel Amazon shows.
 
 The users' other open items (where you buy, P-03, an ad blocker's filter, the miss you accept,
 Amazon outside the US, interviews) change nothing here.
