@@ -2,8 +2,8 @@
  * Trim a saved Amazon product page to what a test needs, so it can be committed under `tests/pages/`.
  *
  * It keeps the head's inline `<style>` elements and the parts of the product page the rules are
- * for: `#ppd` (the price blocks, the size and colour choices, the buy box) and the "similar items"
- * carousels. It drops everything else: the reviews and the other sections, every script, frame
+ * for: `#ppd` (the price blocks, the size and colour choices, the buy box) and every carousel,
+ * sponsored or not (`[id^='sims-']`). It drops everything else: the reviews and the other sections, every script, frame
  * and external stylesheet, the parts' own `<style>` blocks (Amazon's widget styles, about half
  * of a page, which a test does not need), `data-` attributes longer than a short value (Amazon's JSON state, which
  * no rule reads), and Amazon's header, where the shopper's name and delivery address are (the
@@ -23,8 +23,8 @@ const PRODUCT_PART_SELECTOR = "#ppd";
 /** A search page's list of results, kept whole in place of `#ppd`. */
 const SEARCH_RESULTS_SELECTOR = ".s-main-slot";
 
-/** The "similar items" carousels, kept because they carry struck-through prices of their own. */
-const CAROUSEL_SELECTOR = "#dp-container [id^='sims-simsContainer_feature_div']";
+/** Every carousel of a product page, sponsored or not, kept because each carries sale framing of its own. */
+const CAROUSEL_SELECTOR = "#dp-container [id^='sims-']";
 
 /** A `data-` attribute longer than this many characters is dropped. */
 const LONGEST_KEPT_DATA_ATTRIBUTE_CHARACTERS = 200;
@@ -61,7 +61,10 @@ function trimmedPageHtml(savedPageHtml: string): string {
       `The page has neither ${PRODUCT_PART_SELECTOR} nor ${SEARCH_RESULTS_SELECTOR}: save a product or search page.`,
     );
   }
-  const keptParts = [productPart, ...Array.from(savedDocument.querySelectorAll(CAROUSEL_SELECTOR))];
+  const outermostCarousels = Array.from(savedDocument.querySelectorAll(CAROUSEL_SELECTOR)).filter(
+    (carousel) => carousel.parentElement?.closest(CAROUSEL_SELECTOR) == null,
+  );
+  const keptParts = [productPart, ...outermostCarousels];
   for (const keptPart of keptParts) {
     for (const removedElement of Array.from(keptPart.querySelectorAll(REMOVED_ELEMENTS_SELECTOR))) {
       removedElement.remove();

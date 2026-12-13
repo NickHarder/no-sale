@@ -4,7 +4,7 @@ title: "No Sale: the screens a shopper sees"
 description: The three screens No Sale touches, an Amazon product page and an Amazon search page as it leaves them and its toolbar popup, drawn low-fidelity in text with their elements, their states, the flow between them and the UX rules the build keeps.
 tags: [product, design]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:39:30Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T03:30:18Z }
 sources:
   - id: users
     resource: /USERS.md
@@ -463,8 +463,8 @@ case: the drawings decide only what is on a screen and where.
 | # | The call | Where | The draft's recommendation |
 |---|---|---|---|
 | 1 | The product page is one screen for UC-01 and UC-02, not two | SC-01 | One screen: the same page under the same rules, each element with its phase |
-| 2 | The coupon line | SC-01 [6], SC-02 [9] | Left as Amazon shows it until phase 3's saved coupon page shows how its line is built, as the users' open item 4 recommends. The plan's phase 3 lists coupon savings as framing to hide, so keeping the coupon changes the plan, which the architecture's deviation register would record |
-| 3 | A sponsored card's framing | SC-02 [8] | Drawn as the plan's phase 4 test has it, left as Amazon sent it. Recommended, as the users' open item 5: hide the framing on every card and keep the "Sponsored" label, a change to the plan's test that the deviation register would record |
+| 2 | The coupon line | SC-01 [6], SC-02 [9] | Left as Amazon shows it until phase 3's saved coupon page shows how its line is built, as the users' open item 4 recommends. The plan's phase 3 lists coupon savings as framing to hide, so keeping the coupon changes the plan, which the architecture's deviation register would record. Decided on 2026-12-13: "keep coupons visible" (DV-06) |
+| 3 | A sponsored card's framing | SC-02 [8] | Drawn as the plan's phase 4 test has it, left as Amazon sent it. Recommended, as the users' open item 5: hide the framing on every card and keep the "Sponsored" label, a change to the plan's test that the deviation register would record. Decided on 2026-12-13: "hide sponsored savings too" (DV-09) |
 | 4 | Which badges are sale framing | SC-01 [4], SC-02 [6] | Hidden: "Limited time deal", "Deal of the Day", "Holiday deal", "Deal selling fast". Kept: "Amazon's Choice", "Overall Pick", "#1 Best Seller". The plan's phase 3 makes this your creative call |
 | 5 | A badge told apart only by its text is held hidden until the script has read it | UX rules, what No Sale does to a page | Held hidden, so a deal badge never flashes; the cost is a badge that is not a sale missing when the script fails. The architecture decides how |
 | 6 | The carousel cards of a product page in phase 1 | SC-01 [12] | As the audit says: their struck-through prices go in phase 1, their "List:" labels and deal badges in phase 4. The other way is to hide the whole row in phase 1 |

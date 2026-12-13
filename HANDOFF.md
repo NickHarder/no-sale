@@ -17,7 +17,7 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
 | Phase 3, the rest of the framing | Deal badges and the countdown inside them are hidden; Amazon's Choice stays; a redraw after load shows nothing, so no watcher | `ts-e2e`, the redraw case |
 | Phase 4, search results | Each card keeps its price paid and loses its struck-through row and deal badge; cards added on scroll are covered; searches and product pages opened from them are counted | `ts-e2e`, the search case |
 | Phase 5, the store | Not started: it needs the owner's developer account and fee | `make blockers` |
-| CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | Pull requests 1 to 5 green and merged; 6 open |
+| CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | Pull requests 1 to 6 green and merged; 7 (sponsored savings) open |
 
 ## Open, for the owner
 
@@ -25,9 +25,8 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
   (the README says how). The first kill date is 2026-12-23: read the count in the popup then.
 - **Review the drafts.** `make review` opens the dashboard on every drafted document; each ends with
   an "Open to the owner" section of the calls made in your place.
-- **Decide what changes the plan** (the architecture's deviation register): keep coupons as Amazon
-  shows them (DV-06), how sponsored search cards are treated (DV-09), and the order of phase 4's
-  counts (`docs/KEY_METRICS.md`).
+- **Decide the order of phase 4's counts** (`docs/KEY_METRICS.md`). Coupons (DV-06, kept) and
+  sponsored savings (DV-09, hidden) are decided: your calls of 2026-12-13.
 - **The popup's words and look** are drafts: the plan makes them your creative call.
 - **Approve the plan again** after its Requirements statuses moved, with `make docs-approve
   DOC=docs/PLAN.md`, if they are right.

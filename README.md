@@ -20,7 +20,8 @@ npm run build     # writes dist/: the manifest, the stylesheet, the content scri
 
 In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick
 the `dist/` folder. Open an Amazon product page with a sale: you see one price, with no "List
-Price", "Typical price", percentage or deal badge. No Sale's icon in the toolbar opens its switch
+Price", "Typical price", percentage or deal badge, and the cards of search results and of every
+carousel, sponsored or not, show their price alone. Coupons stay as Amazon shows them. No Sale's icon in the toolbar opens its switch
 and shows how many pages it changed. After `git pull`, run `npm run build` again and press the
 reload arrow on No Sale's card in `chrome://extensions`.
 
