@@ -27,6 +27,9 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
   an "Open to the owner" section of the calls made in your place.
 - **Decide the order of phase 4's counts** (`docs/KEY_METRICS.md`). Coupons (DV-06, kept) and
   sponsored savings (DV-09, hidden) are decided: your calls of 2026-12-13.
+- **A call made for you, with DV-09:** a product page whose only framing is in its carousels has
+  them hidden but is not counted in "pages changed" (NS-01), since the product on it has no sale.
+  Say if it should count (the architecture's open item 14).
 - **The popup's words and look** are drafts: the plan makes them your creative call.
 - **Approve the plan again** after its Requirements statuses moved, with `make docs-approve
   DOC=docs/PLAN.md`, if they are right.
