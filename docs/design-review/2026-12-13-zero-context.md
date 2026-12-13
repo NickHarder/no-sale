@@ -4,7 +4,7 @@ title: "Zero-context review, 2026-12-13"
 description: Five reviewers with no context, one each for the look, ease of use and accessibility, the brand, the words and the live site, read No Sale as built; what was fixed, what comes next, and the calls that are the owner's.
 tags: [review, design]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-13T08:42:49Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T08:51:39Z }
 ---
 
 # What was asked
@@ -73,7 +73,7 @@ end, in Chromium.
 | A disabled switch that looked live | When the setting cannot be read, the switch stayed black, with a pointer (look) | It is greyed, with no pointer |
 | The focus ring in dark mode | 1.9:1 against the dark popup, under WCAG's 3:1 (look, ease of use) | The ring takes the text's own colour |
 | The reload hint, unheard | Shown, but never announced to a screen reader (ease of use, WCAG 4.1.3) | It is a live region, in the page before it speaks |
-| No keyboard shortcut | The wireframes ask the manifest to suggest one (ease of use) | Alt+Shift+N opens the popup; Chrome lets a person change it |
+| No keyboard shortcut | The wireframes ask the manifest to suggest one (ease of use) | The manifest suggests Alt+Shift+N; a person can change it at `chrome://extensions/shortcuts`, and on ChromeOS, where the system may already use that key, sets one there |
 
 One guard came out of the work itself. happy-dom, the unit tests' DOM, reads `:has(+ a > b)` as
 `:has(+ a)` and a chain of `>` inside `:has()` loosely. So happy-dom matched one draft rule on three

@@ -63,8 +63,9 @@ const CAROUSEL_STRUCK_THROUGH_PRICE = `:is(${STRUCK_THROUGH_PRICE}, .a-text-stri
 
 /**
  * A row that a screen reader's copy of a "was" price sits just before: Amazon writes the copy's
- * text into the row's `aria-hidden`, so the row is told by that, and not by a child alone, since
- * happy-dom, the unit tests' DOM, reads `:has(+ a > b)` as `:has(+ a)`.
+ * text into the row's `aria-hidden`, which tells the row on its own. The rules ask no more of it:
+ * happy-dom, the unit tests' DOM, reads `:has(+ a > b)` as `:has(+ a)`, and Chromium and happy-dom
+ * must read every rule alike.
  */
 const SPOKEN_COPY_ROW =
   ":is([aria-hidden^='List'], [aria-hidden^='Typical'], [aria-hidden^='Was'], [aria-hidden^='New'])";
@@ -163,7 +164,7 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
   },
   {
     name: "carousel-was-price-spoken",
-    selector: `${ANY_CAROUSEL} .a-offscreen:has(+ ${SPOKEN_COPY_ROW} > ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    selector: `${ANY_CAROUSEL} .a-offscreen:has(+ ${SPOKEN_COPY_ROW})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
       "The screen reader's copy of a sponsored card's \"List:\" price, beside the row it copies (the wireframes' accessibility floor, DV-09).",
     countsThePage: false,
@@ -191,7 +192,7 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
   },
   {
     name: "card-was-price-spoken",
-    selector: `${SEARCH_RESULTS} .a-offscreen:has(+ ${SPOKEN_COPY_ROW} > ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    selector: `${SEARCH_RESULTS} .a-offscreen:has(+ ${SPOKEN_COPY_ROW})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
       "The screen reader's copy of a search card's \"List:\" price, beside the row it copies (the wireframes' accessibility floor).",
     countsThePage: true,

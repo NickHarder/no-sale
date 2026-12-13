@@ -418,6 +418,39 @@ describe("the toolbar switch, end to end (EV-08)", () => {
   });
 });
 
+describe("a switch the popup cannot read, end to end (EV-08)", () => {
+  it("looks disabled as well as being disabled", async () => {
+    const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
+    expect(saleSavedPage, "a saved sale page").toBeDefined();
+    if (saleSavedPage === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      const shopPage = await context.newPage();
+      await shopPage.goto(saleSavedPage.address, { waitUntil: "load" });
+      const extensionId = await evaluateInExtensionWorld(context, shopPage, "chrome.runtime.id");
+      await evaluateInExtensionWorld(
+        context,
+        shopPage,
+        "chrome.storage.local.set({ noSaleSwitch: 'not a switch' })",
+      );
+      const popupPage = await context.newPage();
+      await popupPage.goto(`chrome-extension://${String(extensionId)}/popup.html`);
+      const switchControl = popupPage.getByRole("switch");
+      await expect.poll(() => switchControl.isDisabled()).toBe(true);
+      const disabledLook = await switchControl.evaluate((element) => ({
+        opacity: Number(getComputedStyle(element).opacity),
+        cursor: getComputedStyle(element).cursor,
+      }));
+      expect(disabledLook.opacity, "greyed").toBeLessThan(1);
+      expect(disabledLook.cursor, "no pointer").not.toBe("pointer");
+    } finally {
+      await context.close();
+    }
+  });
+});
+
 describe("a redraw after load, end to end (EV-09)", () => {
   it("shows no framing when the price block and the deal badge are drawn again", async () => {
     const pageWithChoices = savedPages().find(
