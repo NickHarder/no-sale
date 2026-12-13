@@ -4,7 +4,7 @@ title: "No Sale: who it is for, and when a sale price meets them"
 description: The shoppers No Sale serves on Amazon, the ones it must refuse, the moments a sale price meets them and the five use cases the plan's phases build, every claim about a person a guess until an interview.
 tags: [product, users]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T22:00:34Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T03:30:18Z }
 sources:
   - id: brief
     resource: The owner's brief, typed at the kickoff on 2026-12-09 at 16:32 UTC
@@ -615,9 +615,11 @@ owner's word replaces it, and an interview with a shopper who is not the builder
 4. **Coupons, phase 3.** Framing to hide, or part of the price to keep? Hiding a coupon can cost
    the shopper its amount. Recommended: leave a coupon as Amazon shows it until phase 3's saved
    pages show how its line is built, since the first invariant puts the price paid first.
+   Decided on 2026-12-13: "keep coupons visible" (the architecture's DV-06).
 5. **Sponsored cards, phase 4.** The plan's test leaves a sponsored card as it was; a sponsored card
    with a struck-through price would then keep its saving. Recommended: hide the framing on every
-   card and leave the "Sponsored" label.
+   card and leave the "Sponsored" label. Decided on 2026-12-13: "hide sponsored savings too"
+   (the architecture's DV-09).
 6. **Reading the count on 2026-12-23.** Before phase 2's popup, the count is read only through
    DevTools. Recommended: the architecture settles it, or phase 2 is built before that date.
 7. **The miss you accept.** Recommended: up to one sale page in ten left showing its saving, and no

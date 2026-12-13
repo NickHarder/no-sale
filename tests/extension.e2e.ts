@@ -6,14 +6,17 @@
  * - EV-04, not at the first paint: no framing element is visible when the parser inserts it, nor
  *   at the first frame (the audit's PERF-01).
  * - EV-02: none is visible after load.
- * - EV-01: the price paid reads as it does without the extension; EV-03: the page with no sale
- *   shows exactly the text it shows without the extension.
+ * - EV-01: the price paid reads as it does without the extension, every card's included; EV-03:
+ *   the product's own part of the page with no sale shows exactly the text it shows without the
+ *   extension (its carousels' savings of other products are hidden, as on every page).
  * - EV-05: the count in `chrome.storage.local` is one after a sale page on a fresh profile, and
- *   stays at none after the page with no sale.
+ *   stays at none after the page with no sale, whatever its carousels show (NS-01).
  * - EV-08: the toolbar switch, end to end.
  * - EV-09: deal badges hidden with the rest, and nothing shown when Amazon redraws the price block
  *   and the badge after load, as it does when a size or colour is picked.
  * - EV-10: search cards, and a card added after load, as the page adds them on scroll.
+ * - DV-09: the carousels' cards, sponsored or not, and the sponsored carousels inside the search
+ *   results, the same way.
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,20 +33,25 @@ const BUILT_EXTENSION_FOLDER = join(import.meta.dirname, "..", "dist");
 /** The extension's name, as the manifest gives it and Chrome names its isolated world. */
 const EXTENSION_NAME = "No Sale";
 
-/** The framing a shopper must not see: in a price block with its price paid, and struck prices. */
+/**
+ * The framing a shopper must not see: in a price block with its price paid, struck prices, and in
+ * every carousel, sponsored or not, and the search results, struck prices, shares saved and deal
+ * badges (DV-09).
+ */
 const FRAMING_SELECTOR = [
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPrice",
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .savingsPercentage",
   "#ppd .a-text-price[data-a-strike='true']",
-  "[id^='sims-simsContainer_feature_div'] .a-text-price[data-a-strike='true']",
   "#ppd .dealBadge[data-csa-c-owner='DealsX']",
-  "[data-component-type='s-search-result'] .a-text-price[data-a-strike='true']",
-  "[data-component-type='s-search-result'] .a-badge[data-a-badge-type='deal']",
+  "[id^='sims-'] :is(.a-text-price[data-a-strike='true'], .a-text-strike)",
+  "[id^='sims-'] [class*='apex-savings-percent']",
+  ".s-main-slot .a-text-price[data-a-strike='true']",
+  ".s-main-slot .a-badge[data-a-badge-type='deal']",
 ].join(", ");
 
-/** The prices paid: a product page's, and each search card's. */
+/** The prices paid: a product page's, and each card's, in the carousels and the search results. */
 const PRICE_PAID_SELECTOR =
-  ".priceToPay, [data-component-type='s-search-result'] .a-price:not(.a-text-price)";
+  ".priceToPay, :is([id^='sims-'], .s-main-slot) .a-price:not(.a-text-price)";
 
 /** How long the count is waited for after load, in milliseconds. */
 const COUNT_WAIT_MILLISECONDS = 5000;
@@ -96,8 +104,11 @@ interface FirstPaintRecord {
 interface ShownPage {
   readonly pricesPaid: readonly string[];
   readonly visibleFraming: readonly string[];
-  readonly bodyText: string;
+  readonly productPartText: string;
 }
+
+/** The product's own part of a product page, apart from its carousels. */
+const PRODUCT_PART_SELECTOR = "#ppd";
 
 /** Thrown when the extension's isolated world cannot be found on the page. */
 class ExtensionWorldMissingError extends Error {
@@ -141,10 +152,10 @@ async function openChromium(withExtension: boolean): Promise<BrowserContext> {
   return context;
 }
 
-/** Read what the page shows: its prices paid, any visible framing, and its visible text. */
+/** Read what the page shows: its prices paid, any visible framing, and its product part's text. */
 async function shownPage(page: Page): Promise<ShownPage> {
   const shown = await page.evaluate(
-    ({ framingSelector, pricePaidSelector }) => {
+    ({ framingSelector, pricePaidSelector, productPartSelector }) => {
       const visibleTextOf = (element: Element): string =>
         (element.textContent ?? "").replace(/\s+/g, " ").trim();
       const pricesPaid = Array.from(document.querySelectorAll(pricePaidSelector))
@@ -153,9 +164,15 @@ async function shownPage(page: Page): Promise<ShownPage> {
       const visibleFraming = Array.from(document.querySelectorAll(framingSelector))
         .filter((framingElement) => framingElement.checkVisibility())
         .map(visibleTextOf);
-      return { pricesPaid, visibleFraming, bodyText: document.body.innerText };
+      const productPart = document.querySelector<HTMLElement>(productPartSelector);
+      const productPartText = productPart?.innerText ?? "";
+      return { pricesPaid, visibleFraming, productPartText };
     },
-    { framingSelector: FRAMING_SELECTOR, pricePaidSelector: PRICE_PAID_SELECTOR },
+    {
+      framingSelector: FRAMING_SELECTOR,
+      pricePaidSelector: PRICE_PAID_SELECTOR,
+      productPartSelector: PRODUCT_PART_SELECTOR,
+    },
   );
   return shown;
 }
@@ -264,8 +281,12 @@ for (const savedPage of savedPages()) {
         expect(withExtension.shown.pricesPaid.length, "a price paid is shown").toBeGreaterThan(0);
         expect(withExtension.count, "EV-05, counted once").toBe(1);
       } else {
-        expect(withExtension.shown.bodyText, "EV-03, the page as sent").toBe(
-          withoutExtension.shown.bodyText,
+        expect(
+          withoutExtension.shown.productPartText.length,
+          "the product part read",
+        ).toBeGreaterThan(0);
+        expect(withExtension.shown.productPartText, "EV-03, the product part as sent").toBe(
+          withoutExtension.shown.productPartText,
         );
         expect(withExtension.count, "EV-05, not counted").toBe(0);
       }

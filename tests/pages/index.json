@@ -46,5 +46,21 @@
     "kind": "search",
     "hasSale": true,
     "shows": "16 search results: 14 with a struck-through \"List:\" or \"Typical:\" price, 6 deal badges, an \"Overall Pick\", 2 cards with no sale (EV-10)"
+  },
+  {
+    "fileName": "sponsored-carousels.html",
+    "address": "https://www.amazon.com/dp/B0D8LXRHQ8",
+    "savedAt": "2026-12-13T03:16:00Z",
+    "kind": "product",
+    "hasSale": true,
+    "shows": "Two price blocks (-41%, -49%), two sponsored carousels with \"List:\" prices and -7% to -33%, a similar-items carousel whose \"Typical:\" price is a plain struck-through span, and a coupon, which stays (DV-06, DV-09)"
+  },
+  {
+    "fileName": "search-featured-carousel.html",
+    "address": "https://www.amazon.com/s?k=wireless%20earbuds",
+    "savedAt": "2026-12-13T03:16:00Z",
+    "kind": "search",
+    "hasSale": true,
+    "shows": "16 search results and a sponsored \"featured\" carousel inside the results list, with struck-through prices and a \"Limited time deal\" badge of its own, and two coupons, which stay (DV-06, DV-09)"
   }
 ]

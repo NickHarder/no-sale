@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-13
+* **Decision**: the owner's two calls, 2026-12-13: "keep coupons visible, hide sponsored savings too". Coupons stay as Amazon shows them ([DV-06](/ARCHITECTURE.md)), and a test now holds that no rule hides one. Sponsored savings are hidden like any other ([DV-09](/ARCHITECTURE.md)): every carousel of a product page, sponsored or not, loses its struck-through prices, its "List:" rows and its "-30%", and the search rules cover the whole results list, its sponsored "featured" carousel included. Two pages saved that day showed the similar-items carousels' own markup (a plain struck-through span, a hashed percentage class), which the phase 1 rule had missed on every saved product page. The carousels' rules hide but do not count a page (NS-01), so a product with no sale of its own is not counted for the savings beside it; EV-03 now compares that page's own part.
+
 ## 2026-12-09
 * **Update**: [the plan](/PLAN.md)'s Requirements statuses: the extension, the price shown and the savings hidden are met; the "etc" is met differently (coupons kept, no live countdown to save). The plan waits for the owner's approval again. The README says how to build No Sale and load it in Chrome; the handoff is refreshed after phase 4.
 * **Update**: phase 4 built: on Amazon's search pages, each card keeps its price paid and loses the row with its struck-through price and label, and its deal badge; "Overall Pick" stays, and cards added on scroll are covered by the stylesheet. The content script also counts searches and product pages opened from them (DR-03), shown in the popup. No sponsored card was served to the saver, so every card is treated alike ([DV-09](/ARCHITECTURE.md)).

@@ -9,6 +9,8 @@
  * paid is there: a block Amazon has changed is left as it was, its framing showing (fail open).
  * Every rule also starts with `html:not([data-no-sale-off])`, so the switch turns them all off: the
  * content script puts that mark on the page only when the shopper has switched No Sale off.
+ * The carousels' rules hide other products' savings but do not make a page a sale page: the count
+ * asks only the rules of the page's own sale (NS-01).
  */
 
 /** The mark the content script puts on Amazon's page, and only while No Sale is switched off. */
@@ -17,11 +19,16 @@ export const SWITCHED_OFF_ATTRIBUTE = "data-no-sale-off";
 /** The start of every rule: the page carries no switched-off mark. */
 const WHILE_SWITCHED_ON = `html:not([${SWITCHED_OFF_ATTRIBUTE}])`;
 
-/** One rule: a selector of sale framing to hide, and why it is there. */
+/**
+ * One rule: a selector of sale framing to hide, why it is there, and whether a match makes the page
+ * a sale page the count counts (NS-01): true for the page's own sale, false for the carousels,
+ * whose cards are other products.
+ */
 export interface SaleFramingRule {
   readonly name: string;
   readonly selector: string;
   readonly reason: string;
+  readonly countsThePage: boolean;
 }
 
 /** The guard every rule ends with: never an element that holds the price paid. */
@@ -33,14 +40,26 @@ const RECOGNISED_PRICE_BLOCK = `${WHILE_SWITCHED_ON} #corePriceDisplay_desktop_f
 /** The size, colour and style choices: Amazon's older picker and its newer inline one. */
 const SIZE_AND_COLOUR_CHOICES = `${WHILE_SWITCHED_ON} :is(#twister, #twister-plus-inline-twister)`;
 
-/** A card of a search page's results; cards added as the page scrolls match it too. */
-const SEARCH_CARD = `${WHILE_SWITCHED_ON} [data-component-type='s-search-result']`;
+/**
+ * A search page's list of results: its cards and the sponsored carousels among them (DV-09); cards
+ * added as the page scrolls match it too.
+ */
+const SEARCH_RESULTS = `${WHILE_SWITCHED_ON} .s-main-slot`;
+
+/**
+ * Every carousel of a product page, sponsored or not: similar items, sponsored products, bundles,
+ * comparisons (DV-09).
+ */
+const ANY_CAROUSEL = `${WHILE_SWITCHED_ON} [id^='sims-']`;
 
 /** A card's price paid, which a card rule must never hold. */
 const NEVER_A_CARD_PRICE_PAID = ":not(:has(.a-price:not(.a-text-price)))";
 
 /** A struck-through price, as Amazon marks one. */
 const STRUCK_THROUGH_PRICE = ".a-text-price[data-a-strike='true']";
+
+/** A struck-through price in a carousel: marked as above, or a plain struck-through span. */
+const CAROUSEL_STRUCK_THROUGH_PRICE = `:is(${STRUCK_THROUGH_PRICE}, .a-text-strike)`;
 
 /** The rules, in the order the stylesheet writes them. */
 export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
@@ -49,47 +68,69 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     selector: `${RECOGNISED_PRICE_BLOCK} .basisPrice${NEVER_THE_PRICE_PAID}`,
     reason:
       'The "List Price", "Typical price" or "New Condition Price" beside the price paid, its struck-through price with it (ARCH-01).',
+    countsThePage: true,
   },
   {
     name: "share-saved",
     selector: `${RECOGNISED_PRICE_BLOCK} .savingsPercentage${NEVER_THE_PRICE_PAID}`,
     reason: 'The "-40%" before the price paid (ARCH-01).',
+    countsThePage: true,
   },
   {
     name: "struck-price-in-choices",
     selector: `${SIZE_AND_COLOUR_CHOICES} ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
     reason:
       "The struck-through price under each size, colour or style, in either picker (ARCH-02).",
+    countsThePage: true,
   },
   {
     name: "deal-badge",
     selector: `${WHILE_SWITCHED_ON} #ppd .dealBadge[data-csa-c-owner='DealsX']${NEVER_THE_PRICE_PAID}`,
     reason:
       'A deal badge ("Limited time deal", "Holiday deal") and the countdown it holds, as Amazon\'s deals system marks it; Amazon\'s Choice and best-seller badges are not marked so, and stay (DQ-04).',
+    countsThePage: true,
   },
   {
-    name: "struck-price-in-carousels",
-    selector: `${WHILE_SWITCHED_ON} [id^='sims-simsContainer_feature_div'] ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
+    name: "carousel-was-price-row",
+    selector: `${ANY_CAROUSEL} :is(div, span):has(> ${CAROUSEL_STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
-      "The struck-through price of each card in the similar-items carousels (ARCH-07, DV-03).",
+      'The row of a carousel card, sponsored or not, that holds a struck-through price and its label ("List:", "Typical:"), unless the row also holds the price paid (ARCH-07, DV-03, DV-09).',
+    countsThePage: false,
+  },
+  {
+    name: "carousel-struck-price",
+    selector: `${ANY_CAROUSEL} ${CAROUSEL_STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
+    reason:
+      "A carousel card's struck-through price, wherever its row also holds the price paid (ARCH-07, DV-09).",
+    countsThePage: false,
+  },
+  {
+    name: "carousel-share-saved",
+    selector: `${ANY_CAROUSEL} [class*='apex-savings-percent']${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'A carousel card\'s "-30%", sponsored or not; its class carries a hash in the similar-items carousels, so the rule matches the part that does not change (DV-09).',
+    countsThePage: false,
   },
   {
     name: "card-was-price-row",
-    selector: `${SEARCH_CARD} :is(div, span):has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    selector: `${SEARCH_RESULTS} :is(div, span):has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:
-      'The row of a search card that holds a struck-through price and its label ("List:", "Typical:"), unless the row also holds the price paid (UC-03).',
+      'The row of a search card, or of a card in a sponsored carousel among the results, that holds a struck-through price and its label ("List:", "Typical:"), unless the row also holds the price paid (UC-03, DV-09).',
+    countsThePage: true,
   },
   {
     name: "card-struck-price",
-    selector: `${SEARCH_CARD} ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
+    selector: `${SEARCH_RESULTS} ${STRUCK_THROUGH_PRICE}${NEVER_THE_PRICE_PAID}`,
     reason:
-      "A search card's struck-through price, wherever its row also holds the price paid (UC-03).",
+      "A search card's struck-through price, wherever its row also holds the price paid (UC-03, DV-09).",
+    countsThePage: true,
   },
   {
     name: "card-deal-badge",
-    selector: `${SEARCH_CARD} .a-badge[data-a-badge-type='deal']${NEVER_THE_PRICE_PAID}`,
+    selector: `${SEARCH_RESULTS} .a-badge[data-a-badge-type='deal']${NEVER_THE_PRICE_PAID}`,
     reason:
-      'A search card\'s deal badge ("Holiday deal", "Deal selling fast"); "Overall Pick" is a status badge and stays (DQ-04).',
+      'A search card\'s deal badge ("Holiday deal", "Deal selling fast"), sponsored or not; "Overall Pick" is a status badge and stays (DQ-04, DV-09).',
+    countsThePage: true,
   },
 ];
 
@@ -109,13 +150,15 @@ export function stylesheetText(rules: readonly SaleFramingRule[]): string {
 }
 
 /**
- * Say whether any rule matches on the page: the content script's one question, for the count.
+ * Say whether a rule of the page's own sale matches: the content script's one question, for the
+ * count. The carousels' rules are not asked, so a product with no sale of its own is not counted
+ * for the savings of the other products beside it (NS-01).
  *
  * @param document - The page, or any part of it.
- * @returns True when the page shows sale framing that the stylesheet hides.
+ * @returns True when the page shows sale framing of its own that the stylesheet hides.
  */
 export function pageHasSaleFraming(document: ParentNode): boolean {
-  const hasFraming = SALE_FRAMING_RULES.some(
+  const hasFraming = SALE_FRAMING_RULES.filter((rule) => rule.countsThePage).some(
     (rule) => document.querySelector(rule.selector) !== null,
   );
   return hasFraming;
