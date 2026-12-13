@@ -4,7 +4,7 @@ title: "Zero-context review, 2026-12-13"
 description: Five reviewers with no context, one each for the look, ease of use and accessibility, the brand, the words and the live site, read No Sale as built; what was fixed, what comes next, and the calls that are the owner's.
 tags: [review, design]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-13T08:51:39Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T09:05:31Z }
 ---
 
 # What was asked
@@ -24,6 +24,11 @@ repository to check facts against, and one lens:
 
 The reviewers changed nothing. Between them they loaded 18 live Amazon pages. Amazon showed its
 robot check twice, both times to the accessibility reviewer, who then used the saved pages instead.
+
+Their five reports are kept as they came back: [the look](2026-12-13-zero-context/reports/ui.md),
+[ease of use and accessibility](2026-12-13-zero-context/reports/ux.md),
+[the brand](2026-12-13-zero-context/reports/art.md), [the words](2026-12-13-zero-context/reports/story.md)
+and [the live site](2026-12-13-zero-context/reports/live.md).
 
 Every claim used here was checked against the code, a saved page or a screenshot before it was
 acted on. Two were not taken as found:
