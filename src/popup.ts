@@ -45,7 +45,10 @@ const scopeChoices = popupElement("scope", HTMLFieldSetElement);
 const errorLine = popupElement("error", HTMLParagraphElement);
 const countLine = popupElement("count", HTMLParagraphElement);
 const searchCountsLine = popupElement("search-counts", HTMLParagraphElement);
-const reloadHint = popupElement("reload-hint", HTMLElement);
+const reloadHint = popupElement("reload-hint", HTMLParagraphElement);
+
+/** What the live region says once the switch has changed: the open page keeps its old state. */
+const RELOAD_HINT_TEXT = "Reload the page to see the change.";
 
 /** The switch as last read or written, or null when it could not be read. */
 let currentSwitchState: SwitchState | null = null;
@@ -82,7 +85,7 @@ async function storeSwitch(nextSwitchState: SwitchState): Promise<void> {
     await chrome.storage.local.set({ [SWITCH_STATE_KEY]: nextSwitchState });
     currentSwitchState = nextSwitchState;
     drawCurrent();
-    reloadHint.hidden = false;
+    reloadHint.textContent = RELOAD_HINT_TEXT;
   } catch (error: unknown) {
     console.error("No Sale could not store its switch:", error);
     currentSwitchState = previousSwitchState;
