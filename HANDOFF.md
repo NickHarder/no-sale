@@ -17,7 +17,7 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
 | Phase 3, the rest of the framing | Deal badges and the countdown inside them are hidden; Amazon's Choice stays; a redraw after load shows nothing, so no watcher | `ts-e2e`, the redraw case |
 | Phase 4, search results | Each card keeps its price paid and loses its struck-through row and deal badge; cards added on scroll are covered; searches and product pages opened from them are counted | `ts-e2e`, the search case |
 | Phase 5, the store | Not started: it needs the owner's developer account and fee | `make blockers` |
-| CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | Pull requests 1 to 6 green and merged; 7 (sponsored savings) open |
+| CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | Pull requests 1 to 6 green and merged; 7 (sponsored savings) and 8 (the review's fixes, on top of 7) open, CI refused by the account's billing |
 
 ## Open, for the owner
 
@@ -30,7 +30,15 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
 - **A call made for you, with DV-09:** a product page whose only framing is in its carousels has
   them hidden but is not counted in "pages changed" (NS-01), since the product on it has no sale.
   Say if it should count (the architecture's open item 14).
-- **The popup's words and look** are drafts: the plan makes them your creative call.
+- **The zero-context review** (`docs/design-review/2026-12-13-zero-context.md`): five reviewers
+  with no context read No Sale as built. Its plain defects are fixed; nine calls are yours, among
+  them what a screen reader says of the price paid (DV-10), credit-card offers with a struck
+  price, the pages it does not touch, the popup's switch and words, and the icon (three drafts).
+- **The popup's words and look** are drafts: the plan makes them your creative call; the review
+  drafts three voices and three directions.
+- **GitHub Actions will not start**: every job of pull requests 7 and 8 was refused with "recent
+  account payments have failed or your spending limit needs to be increased". Fix it under
+  Billing & plans; the jobs are then re-run and the two merge on green.
 - **Approve the plan again** after its Requirements statuses moved, with `make docs-approve
   DOC=docs/PLAN.md`, if they are right.
 - **Phase 5:** register as a Chrome Web Store developer (its fee is read on the registration
