@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Direction C, "Full stop": a lower-case n and a full stop. Plum #4A2346, paper #F6F1EA. -->
+  <rect width="96" height="96" rx="22" fill="#4A2346"/>
+  <g transform="translate(-5 2)" fill="none" stroke="#F6F1EA" stroke-width="14">
+    <path d="M30 74 V30"/>
+    <path d="M30 50 C30 38 38 31 47.5 31 C57 31 65 37 65 50 V74"/>
+  </g>
+  <circle cx="76" cy="69" r="8" fill="#F6F1EA"/>
+</svg>

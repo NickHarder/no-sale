@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <!-- Small promo tile, direction C: a large "n." on plum, no other text. -->
+  <rect width="440" height="280" fill="#4A2346"/>
+  <g transform="translate(112 32) scale(2.5)" fill="none" stroke="#F6F1EA" stroke-width="14">
+    <path d="M25 76 V32"/>
+    <path d="M25 52 C25 40 33 33 42.5 33 C52 33 60 39 60 52 V76"/>
+  </g>
+  <circle cx="306" cy="200" r="20" fill="#F6F1EA"/>
+</svg>

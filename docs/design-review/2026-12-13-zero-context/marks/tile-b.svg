@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <!-- Small promo tile, direction B: the slip coming out of the till, one bold total, no text. -->
+  <rect width="440" height="280" fill="#3D3A9A"/>
+  <path fill="#FBF9F3" d="M160 30 H280 V222 l-15 18 l-15 -18 l-15 18 l-15 -18 l-15 18 l-15 -18 l-15 18 l-15 -18 Z"/>
+  <rect x="130" y="18" width="180" height="22" rx="11" fill="#24225E"/>
+  <g fill="#1D1D1F" opacity="0.28">
+    <rect x="184" y="70" width="52" height="9" rx="2"/>
+    <rect x="184" y="96" width="72" height="9" rx="2"/>
+    <rect x="184" y="122" width="62" height="9" rx="2"/>
+  </g>
+  <rect x="184" y="150" width="72" height="2" fill="#1D1D1F" opacity="0.28"/>
+  <rect x="184" y="166" width="72" height="26" rx="3" fill="#1D1D1F"/>
+</svg>
