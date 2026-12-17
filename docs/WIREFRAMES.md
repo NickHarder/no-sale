@@ -4,7 +4,7 @@ title: "No Sale: the screens a shopper sees"
 description: The three screens No Sale touches, an Amazon product page and an Amazon search page as it leaves them and its toolbar popup, drawn low-fidelity in text with their elements, their states, the flow between them and the UX rules the build keeps.
 tags: [product, design]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:02:42Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:09:20Z }
 sources:
   - id: users
     resource: /USERS.md
@@ -288,7 +288,8 @@ The drawing shows the popup switched on, left, and switched off, right.
 ```
 
 - [1] No Sale's icon in Chrome's toolbar, which the popup opens from: the same icon on and off,
-  a plum price tag with its percent-off struck out (`src/icons/`; guess).
+  a white price tag with its percent-off struck out, on the family's terracotta rounded square
+  (`src/icons/`).
 - [2] The name, "No Sale", and one line on what it does: "Amazon prices, without the discount."
   (guess). No Amazon mark ([CMP-02](/audit/compliance.md)).
 - [3] The switch, labelled "Hide discounts", "On" or "Off" in words, read from and written to `chrome.storage.local`, never

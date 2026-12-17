@@ -4,7 +4,7 @@
  * popup), the 440x280 small promo tile and the 1400x560 marquee tile. The shop pages are the
  * made-up `store/demo-product.html` and `store/demo-search.html`, served at amazon.com addresses so
  * the extension acts on them; every other request is refused, so nothing reaches Amazon. The look
- * is the family's: Plot Armor's cream paper and system type, with No Sale's plum and coral.
+ * is the family's brand guide: cream paper, dark ink for words, and No Sale's terracotta.
  *
  * Run after `npm run build`: `node tools/make-store-images.ts` (needs Playwright's Chromium).
  */
@@ -27,10 +27,10 @@ const BUILT_EXTENSION_FOLDER = join(REPOSITORY_ROOT, "dist");
 const STORE_FOLDER = join(REPOSITORY_ROOT, "store");
 const STORE_IMAGES_FOLDER = join(STORE_FOLDER, "images");
 
-/** The family's paper, and No Sale's ink and accent, as in `src/icons/icon.svg`. */
+/** The family's paper and ink, and No Sale's deep accent, as in `src/icons/icon.svg`. */
 const PAPER_COLOR = "#f5f1e8";
-const INK_COLOR = "#5a2d5c";
-const ACCENT_COLOR = "#ef7b5c";
+const INK_COLOR = "#1f2430";
+const ACCENT_COLOR = "#a33b27";
 
 /** The line every listing of the family closes on. */
 const CLOSING_LINE = "Nothing leaves your browser.";
@@ -173,7 +173,7 @@ const SHARED_STYLE = `
     box-sizing: border-box; overflow: hidden; }
   .caption { font-size: 40px; font-weight: 750; letter-spacing: -0.5px; text-align: center; }
   .note { font-size: 22px; font-weight: 500; opacity: .8; text-align: center; }
-  .shot { border-radius: 12px; box-shadow: 0 14px 40px rgba(60, 30, 60, .18); background: #fff; display: block; }
+  .shot { border-radius: 12px; box-shadow: 0 14px 40px rgba(31, 36, 48, .16); background: #fff; display: block; }
   .pair { display: flex; gap: 36px; align-items: flex-start; }
   .label { display: inline-block; font-size: 18px; font-weight: 700; color: #fff; border-radius: 8px;
     padding: 6px 14px; margin-bottom: 12px; }
@@ -250,7 +250,7 @@ async function main(): Promise<void> {
       <div class="pair">
         <div><span class="label" style="background:#8a8f98">Without No Sale</span>
           <img class="shot" src="${dataAddressOf(productWithoutPicture)}" style="width:560px"></div>
-        <div><span class="label" style="background:${INK_COLOR}">With No Sale</span>
+        <div><span class="label" style="background:${ACCENT_COLOR}">With No Sale</span>
           <img class="shot" src="${dataAddressOf(productWithPicture)}" style="width:560px"></div>
       </div>`,
     ),
