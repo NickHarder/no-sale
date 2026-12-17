@@ -6,6 +6,8 @@
  * - `content-script.js`, the content script bundled into one classic script, since a content script
  *   declared in the manifest cannot import (the audit's ARCH-03);
  * - `popup.html`, copied, and `popup.js`, the toolbar popup's script, bundled the same way;
+ * - `background.js`, the service worker (the "off" badge and the welcome page), bundled the same way;
+ * - `welcome.html`, `privacy.html` and their `page-style.css`, copied;
  * - `icons/`, the PNGs the manifest names, copied (`tools/make-icons.ts` draws them).
  *
  * Run: `node tools/build-extension.ts` (or `npm run build`).
@@ -48,6 +50,10 @@ async function main(): Promise<void> {
   await bundleScript("content-script.ts", "content-script.js");
   copyFileSync(join(SOURCE_FOLDER, "popup.html"), join(BUILT_EXTENSION_FOLDER, "popup.html"));
   await bundleScript("popup.ts", "popup.js");
+  await bundleScript("background.ts", "background.js");
+  for (const pageFileName of ["welcome.html", "privacy.html", "page-style.css"]) {
+    copyFileSync(join(SOURCE_FOLDER, pageFileName), join(BUILT_EXTENSION_FOLDER, pageFileName));
+  }
   cpSync(join(SOURCE_FOLDER, "icons"), join(BUILT_EXTENSION_FOLDER, "icons"), {
     recursive: true,
     filter: (sourcePath) => !sourcePath.endsWith(".svg"),

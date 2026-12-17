@@ -87,6 +87,17 @@ describe("the manifest", () => {
     expect(commands?._execute_action?.suggested_key?.default).toMatch(/^(Ctrl|Alt)\+/);
   });
 
+  it("describes No Sale in the family's voice, within the store's 132 characters", () => {
+    expect(manifest.description).toBe(
+      "Hides the “was” price and savings on Amazon.com, so you judge the price on its own. Nothing leaves your browser.",
+    );
+    expect(String(manifest.description).length).toBeLessThanOrEqual(132);
+  });
+
+  it("runs a service worker of its own package for the badge and the welcome page", () => {
+    expect(manifest.background).toEqual({ service_worker: "background.js" });
+  });
+
   it("loads no code from anywhere but its package", () => {
     const manifestText = JSON.stringify(manifest);
     expect(manifestText).not.toMatch(/https?:\/\/(?!www\.amazon\.com\/\*)/);

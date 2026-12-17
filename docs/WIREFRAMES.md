@@ -4,11 +4,7 @@ title: "No Sale: the screens a shopper sees"
 description: The three screens No Sale touches, an Amazon product page and an Amazon search page as it leaves them and its toolbar popup, drawn low-fidelity in text with their elements, their states, the flow between them and the UX rules the build keeps.
 tags: [product, design]
 status: draft
-<<<<<<< HEAD
-generated: { by: claude-code/2.1.340, at: 2026-12-13T03:30:18Z }
-=======
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:09:20Z }
->>>>>>> origin/claude/project-thread-t9ezn3
 sources:
   - id: users
     resource: /USERS.md
@@ -287,7 +283,10 @@ The drawing shows the popup switched on, left, and switched off, right.
 +----------------------------------+    +----------------------------------+
 | [6] 37 pages changed             |    | [6] 37 pages changed             |
 +----------------------------------+    +----------------------------------+
-| [7] Reload the page to apply.    |    | [7] Reload the page to apply.    |
+| [7] Discounts are hidden on      |    | [7] Discounts are showing on     |
+|     Amazon again.                |    |     Amazon now.                  |
++----------------------------------+    +----------------------------------+
+| [8] Privacy        How it works  |    | [8] Privacy        How it works  |
 +----------------------------------+    +----------------------------------+
 ```
 
@@ -298,7 +297,8 @@ The drawing shows the popup switched on, left, and switched off, right.
   (guess). No Amazon mark ([CMP-02](/audit/compliance.md)).
 - [3] The switch, labelled "Hide discounts", "On" or "Off" in words, read from and written to `chrome.storage.local`, never
   the page's own storage ([SEC-04](/audit/security.md)). Acted on, it turns No Sale off or on
-  where [5] says, from the next page load (UC-04).
+  where [5] says, at once on open Amazon tabs as well as from the next page load (UC-04); while
+  off, the toolbar icon carries an "off" badge.
 - [4] How long No Sale has been off, shown only while it is off: "Off for 2 days, 3 hours.",
   counted from the time the switch was turned off, which is kept with the switch (UC-04). It is
   the only reminder: the popup never speaks first.
@@ -307,11 +307,13 @@ The drawing shows the popup switched on, left, and switched off, right.
   is kept in the setting but hidden from the popup until a second shop makes it mean something
   (guess).
 - [6] How many pages No Sale has changed, the count kept in `chrome.storage.local`: one number,
-  with no list of which pages, no money and no trend (UC-04). From phase 4, the plan's signal needs
-  the searches and the product pages opened from them; the draft adds them here as two more plain
-  numbers (guess).
-- [7] After the switch or [5] is changed, and only then: "Reload the page to apply."
-  (guess). No reload button: see "Considered and cut".
+  with no list of which pages, no money and no trend (UC-04). Phase 4's search counts are kept
+  for the signal but no longer shown: the owner's "do it all" of 2026-12-17 took them off the
+  popup, and [5]'s hidden markup with them.
+- [7] After the switch is changed, and only then, what changed: "Discounts are showing on Amazon
+  now." or "Discounts are hidden on Amazon again." (guess). Open tabs follow the switch, so no
+  reload is asked for.
+- [8] Links to the privacy page and to the welcome page, which opens on install.
 
 **Empty:** the first time it opens, nothing has been changed yet: the switch is on, and [6] reads
 "No pages changed yet." (guess).
