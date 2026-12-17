@@ -1,18 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <title>No Sale</title>
-  <!-- A price tag whose percent-off is struck out: the price stays, the sale goes. -->
-  <!-- The drawing is laid out about (56, 72), then centred and scaled to fill 96 of the 128 pixels. -->
-  <g transform="translate(64 64) scale(1.0667) translate(-56 -72)">
+  <!-- The family's icon: a 96-pixel rounded square in the deep accent, centred in 128, a white glyph
+       and one bright mark. Here a price tag whose percent-off is struck out: the price stays, the
+       sale goes. -->
+  <rect x="16" y="16" width="96" height="96" rx="22" fill="#a33b27"/>
+  <!-- The tag is laid out about (56, 72), then centred and scaled into the square. -->
+  <g transform="translate(64 64) scale(0.62) translate(-56 -72)">
     <g transform="translate(64 64) rotate(45)">
-      <path d="M -27 -14 L 0 -45 L 27 -14 L 27 40 L -27 40 Z" fill="#5a2d5c" stroke="#5a2d5c" stroke-width="10" stroke-linejoin="round"/>
-      <circle cx="0" cy="-23" r="5" fill="#f5f1e8"/>
+      <path d="M -27 -14 L 0 -45 L 27 -14 L 27 40 L -27 40 Z" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+      <circle cx="0" cy="-23" r="5.5" fill="#a33b27"/>
       <g transform="rotate(-45 0 14)">
-      <circle cx="-10" cy="2" r="6" fill="#f5f1e8"/>
-      <circle cx="10" cy="26" r="6" fill="#f5f1e8"/>
-      <line x1="11" y1="0" x2="-11" y2="28" stroke="#f5f1e8" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="-10" cy="2" r="6.5" fill="#a33b27"/>
+        <circle cx="10" cy="26" r="6.5" fill="#a33b27"/>
+        <line x1="11" y1="0" x2="-11" y2="28" stroke="#a33b27" stroke-width="6" stroke-linecap="round"/>
       </g>
     </g>
-    <line x1="34" y1="74" x2="74" y2="74" stroke="#5a2d5c" stroke-width="11" stroke-linecap="round"/>
-    <line x1="34" y1="74" x2="74" y2="74" stroke="#ef7b5c" stroke-width="6.5" stroke-linecap="round"/>
+    <line x1="30" y1="74" x2="78" y2="74" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>
+    <line x1="30" y1="74" x2="78" y2="74" stroke="#f2b8a0" stroke-width="9" stroke-linecap="round"/>
   </g>
 </svg>

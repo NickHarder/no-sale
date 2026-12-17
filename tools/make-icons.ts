@@ -1,8 +1,9 @@
 /**
  * Draw the icon's SVG sources into the PNGs the manifest names, `src/icons/icon-<size>.png`. The
- * 16-pixel toolbar icon is drawn from `icon-small.svg`, the tag and the strike alone, since the
- * percent sign is noise at that size; the others from `icon.svg`, whose drawing fills 96 of the
- * 128 pixels, as the Chrome Web Store's image guidelines ask. The PNGs are committed, so the build
+ * 16-pixel toolbar icon is drawn from `icon-small.svg`, whose square fills the canvas and whose tag
+ * keeps only the strike, since the percent sign is noise at that size; the others from `icon.svg`,
+ * the family's 96-pixel rounded square centred in 128, as the Chrome Web Store's image guidelines
+ * ask. The PNGs are committed, so the build
  * never needs a browser.
  *
  * Run after changing an SVG: `node tools/make-icons.ts` (needs Playwright's Chromium).
