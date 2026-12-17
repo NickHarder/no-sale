@@ -47,10 +47,8 @@ describe("popupView", () => {
     expect(popupView(DEFAULT_SWITCH_STATE, 1, 0).countText).toBe("1 page changed");
   });
 
-  it("says where it works while nothing has been changed yet", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0).countText).toBe(
-      "No pages changed yet. No Sale works on amazon.com.",
-    );
+  it("says nothing has been changed yet", () => {
+    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0).countText).toBe("No pages changed yet.");
   });
 
   it("shows Off and how long, while off", () => {
@@ -64,12 +62,12 @@ describe("popupView", () => {
     const view = popupView(null, 37, 0);
     expect(view.isSwitchReadable).toBe(false);
     expect(view.errorText).toBe(
-      "Couldn't read No Sale's setting. Pages are changed as before. Close this and open it again.",
+      "Couldn't read the setting, so pages are still changed. Reopen to retry.",
     );
   });
 
   it("says the count is not available when it cannot be read", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, null, 0).countText).toBe("Count not available.");
+    expect(popupView(DEFAULT_SWITCH_STATE, null, 0).countText).toBe("Count unavailable.");
   });
 
   it("never shows money", () => {

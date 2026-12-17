@@ -28,6 +28,14 @@ reload arrow on No Sale's card in `chrome://extensions`.
 It runs on `www.amazon.com` only, keeps three numbers and the switch in Chrome's own storage, and
 sends nothing anywhere.
 
+## Icons and store images
+
+`src/icons/icon.svg` (and `icon-small.svg` for the 16-pixel toolbar icon) is the source of the
+icons; `node tools/make-icons.ts` draws the PNGs the manifest names. After `npm run build`,
+`node tools/make-store-images.ts` draws the store's screenshots and tiles into `store/images/`
+from the real extension, on the made-up pages `store/demo-product.html` and
+`store/demo-search.html`, so no image shows a real product or Amazon's look.
+
 ## Quick start
 
 ```bash

@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-17
+* **Update**: store assets drafted for phase 5: the toolbar and store icons (a white price tag with its percent-off struck out on the family's rounded square, in the terracotta the owner chose, drawn by tools/make-icons.ts), three 1280x800 screenshots and the 440x280 and 1400x560 tiles (tools/make-store-images.ts, from the real extension on made-up demo pages, so no image shows a real product or Amazon's look). The popup's words are one short line per control, and the "Where" choice is hidden while it does nothing ([the wireframes](/WIREFRAMES.md), SC-03). All of it is a draft for the owner's review.
+
 ## 2026-12-13
 * **Update**: the zero-context review keeps its five reports as they came back, under [the review](/design-review/2026-12-13-zero-context.md), so the evidence behind each finding outlives the session.
 * **Review**: [a zero-context review](/design-review/2026-12-13-zero-context.md), as the owner asked: five reviewers with no context read No Sale as built, for the look, ease of use and accessibility, the brand, the words and the live site. Its plain defects are fixed, each test first: a screen reader no longer hears the hidden "was" prices, no emptied link is left for Tab, the "ⓘ" and its line go with the "was" price, the popup's stray rule, disabled switch, dark-mode focus ring and unannounced reload hint are mended, and Alt+Shift+N opens the popup. The browsing-history carousel, Kindle's price, category grids and "% Claimed" come next, once the saver keeps pages as Chromium draws them. Nine calls are the owner's, among them the spoken price paid ([DV-10](/ARCHITECTURE.md)), credit-card offers and the icon.
