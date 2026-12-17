@@ -1,7 +1,7 @@
 /**
- * Draw the Chrome Web Store images into `store/images/` from the real, built extension: three
+ * Draw the Chrome Web Store images into `store/images/` from the real, built extension: five
  * 1280x800 screenshots (a product page without and with No Sale, search results with it, the
- * popup), the 440x280 small promo tile and the 1400x560 marquee tile. The shop pages are the
+ * popup, the popup switched off, and the privacy promise), the 440x280 small promo tile and the 1400x560 marquee tile. The shop pages are the
  * made-up `store/demo-product.html` and `store/demo-search.html`, served at amazon.com addresses so
  * the extension acts on them; every other request is refused, so nothing reaches Amazon. The look
  * is the family's brand guide: cream paper, dark ink for words, and No Sale's terracotta.
@@ -16,6 +16,7 @@ import { type BrowserContext, chromium, type Page } from "playwright";
 
 import { PAGES_CHANGED_COUNT_KEY } from "../src/pages-changed-count.ts";
 import { PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY, SEARCHES_COUNT_KEY } from "../src/search-counts.ts";
+import { DEFAULT_SWITCH_STATE, SWITCH_STATE_KEY, turnedOff } from "../src/settings.ts";
 
 /** The repository's root, one folder above this tool. */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..");
@@ -142,14 +143,32 @@ async function idFromIsolatedWorld(context: BrowserContext): Promise<string> {
   return String(evaluation.result.value);
 }
 
-/** Open the popup with the demo counts, and take it whole, as a PNG. */
-async function pictureOfPopup(context: BrowserContext, extensionId: string): Promise<Buffer> {
+/** How long the switched-off popup's demo has been off: two days and three hours. */
+const DEMO_OFF_MILLISECONDS = (2 * 24 + 3) * 60 * 60 * 1000;
+
+/**
+ * Open the popup with the demo counts, on or switched off for a while, and take it whole, as a
+ * PNG.
+ */
+async function pictureOfPopup(
+  context: BrowserContext,
+  extensionId: string,
+  isSwitchedOff = false,
+): Promise<Buffer> {
   const page = await context.newPage();
   await page.setViewportSize({ width: 288, height: 600 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page.evaluate(async (counts) => {
-    await chrome.storage.local.set(counts);
-  }, POPUP_DEMO_COUNTS);
+  const offSwitch = isSwitchedOff
+    ? {
+        [SWITCH_STATE_KEY]: turnedOff(DEFAULT_SWITCH_STATE, Date.now() - DEMO_OFF_MILLISECONDS),
+      }
+    : {};
+  await page.evaluate(
+    async (stored) => {
+      await chrome.storage.local.set(stored);
+    },
+    { ...POPUP_DEMO_COUNTS, ...offSwitch },
+  );
   await page.reload();
   await page.waitForFunction(() => document.querySelector("#count")?.textContent !== "");
   const bodyHeightPixels = await page.evaluate(() => document.body.scrollHeight);
@@ -168,7 +187,7 @@ function dataAddressOf(pngBytes: Buffer): string {
 /** The style every image shares. */
 const SHARED_STYLE = `
   html, body { margin: 0; }
-  body { background: ${PAPER_COLOR}; color: ${INK_COLOR}; font-family: system-ui, sans-serif;
+  body { background: ${PAPER_COLOR}; color: ${INK_COLOR}; font-family: Inter, system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     box-sizing: border-box; overflow: hidden; }
   .caption { font-size: 40px; font-weight: 750; letter-spacing: -0.5px; text-align: center; }
@@ -234,6 +253,7 @@ async function main(): Promise<void> {
     SEARCH_SELECTOR,
   );
   const popupPicture = await pictureOfPopup(extensionContext, extensionId);
+  const offPopupPicture = await pictureOfPopup(extensionContext, extensionId, true);
   await extensionContext.close();
 
   const drawingBrowser = await chromium.launch();
@@ -277,6 +297,33 @@ async function main(): Promise<void> {
             again. ${CLOSING_LINE}</div>
         </div>
       </div>`,
+    ),
+  );
+  writeStoreImage(
+    "screenshot-4-switched-off.png",
+    await drawImage(
+      drawingPage,
+      SCREENSHOT_SIZE,
+      `<div style="display:flex;align-items:center;gap:80px">
+        <div style="max-width:520px;text-align:left">
+          <div class="caption" style="text-align:left">Off when you want it.</div>
+          <div class="note" style="text-align:left;margin-top:16px">Open Amazon tabs change at once,
+            the toolbar icon says “off”, and the popup says for how long.</div>
+        </div>
+        <img class="shot" src="${dataAddressOf(offPopupPicture)}" style="width:432px">
+      </div>`,
+    ),
+  );
+  writeStoreImage(
+    "screenshot-5-privacy.png",
+    await drawImage(
+      drawingPage,
+      SCREENSHOT_SIZE,
+      `<img src="${iconAddress}" width="160" height="160" alt="">
+      <div class="caption" style="font-size:56px;margin-top:36px">${CLOSING_LINE}</div>
+      <div class="note" style="margin-top:20px;max-width:760px;line-height:1.5">No account, no
+        analytics, no server. No Sale runs only on Amazon.com and keeps a switch and a few counts
+        on your computer.</div>`,
     ),
   );
   writeStoreImage(
