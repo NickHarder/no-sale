@@ -67,15 +67,16 @@
   <body>
     <section>
       <h1>No Sale</h1>
-      <p>Hides the "was" price and the savings.</p>
+      <p>Amazon prices, without the discount.</p>
     </section>
     <section>
       <div class="switch-row">
-        <span id="switch-label">On</span>
-        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">on</button>
+        <span id="switch-label">Hide discounts</span>
+        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">On</button>
       </div>
       <p id="off-for" hidden></p>
-      <fieldset id="scope">
+      <!-- Hidden while No Sale works on Amazon alone, where both choices do the same. -->
+      <fieldset id="scope" hidden>
         <legend>Where:</legend>
         <label><input type="radio" name="scope" value="every-shop" checked /> Every shop</label><br />
         <label><input type="radio" name="scope" value="amazon-alone" /> Amazon alone</label>
@@ -87,7 +88,7 @@
       <p id="search-counts" hidden></p>
     </section>
     <section id="reload-hint" hidden>
-      <p>Reload the page to see the change.</p>
+      <p>Reload the page to apply.</p>
     </section>
     <script src="popup.js"></script>
   </body>
