@@ -5,11 +5,12 @@
  * - `sale-framing.css`, written from the rules of `src/sale-framing-rules.ts`;
  * - `content-script.js`, the content script bundled into one classic script, since a content script
  *   declared in the manifest cannot import (the audit's ARCH-03);
- * - `popup.html`, copied, and `popup.js`, the toolbar popup's script, bundled the same way.
+ * - `popup.html`, copied, and `popup.js`, the toolbar popup's script, bundled the same way;
+ * - `icons/`, the PNGs the manifest names, copied (`tools/make-icons.ts` draws them).
  *
  * Run: `node tools/build-extension.ts` (or `npm run build`).
  */
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { rolldown } from "rolldown";
@@ -47,6 +48,10 @@ async function main(): Promise<void> {
   await bundleScript("content-script.ts", "content-script.js");
   copyFileSync(join(SOURCE_FOLDER, "popup.html"), join(BUILT_EXTENSION_FOLDER, "popup.html"));
   await bundleScript("popup.ts", "popup.js");
+  cpSync(join(SOURCE_FOLDER, "icons"), join(BUILT_EXTENSION_FOLDER, "icons"), {
+    recursive: true,
+    filter: (sourcePath) => !sourcePath.endsWith(".svg"),
+  });
   console.log(`built the extension in ${BUILT_EXTENSION_FOLDER}`);
 }
 

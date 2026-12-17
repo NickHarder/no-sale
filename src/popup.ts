@@ -39,7 +39,6 @@ function popupElement<ElementKind extends HTMLElement>(
 }
 
 const switchControl = popupElement("switch", HTMLButtonElement);
-const switchLabel = popupElement("switch-label", HTMLSpanElement);
 const offForLine = popupElement("off-for", HTMLParagraphElement);
 const scopeChoices = popupElement("scope", HTMLFieldSetElement);
 const errorLine = popupElement("error", HTMLParagraphElement);
@@ -55,8 +54,7 @@ let currentPagesChangedCount: number | null = null;
 
 /** Draw a view into the popup. */
 function draw(view: PopupView): void {
-  switchLabel.textContent = view.switchText;
-  switchControl.textContent = view.isSwitchOn ? "on" : "off";
+  switchControl.textContent = view.switchText;
   switchControl.setAttribute("aria-checked", view.isSwitchOn ? "true" : "false");
   switchControl.disabled = !view.isSwitchReadable;
   offForLine.textContent = view.offForText ?? "";
@@ -88,7 +86,7 @@ async function storeSwitch(nextSwitchState: SwitchState): Promise<void> {
     currentSwitchState = previousSwitchState;
     drawCurrent();
     const stillWhat = previousSwitchState?.isOn === false ? "off" : "on";
-    errorLine.textContent = `Couldn't change the switch. No Sale is still ${stillWhat}. Try again.`;
+    errorLine.textContent = `Couldn't save. Still ${stillWhat}. Try again.`;
     errorLine.hidden = false;
   }
 }
