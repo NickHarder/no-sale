@@ -22,7 +22,8 @@ const ONE_HOUR_MILLISECONDS = 60 * ONE_MINUTE_MILLISECONDS;
 const ONE_DAY_MILLISECONDS = 24 * ONE_HOUR_MILLISECONDS;
 
 /** What the popup says when the switch cannot be read. */
-const UNREADABLE_SWITCH_TEXT = "Couldn't read the setting, so pages are still changed. Reopen to retry.";
+const UNREADABLE_SWITCH_TEXT =
+  "Couldn't read the setting, so pages are still changed. Reopen to retry.";
 
 /** Write a whole number of a unit, in the singular for one. */
 function unitText(amount: number, singularUnit: string): string {

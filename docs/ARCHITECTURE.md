@@ -4,7 +4,7 @@ title: "No Sale: the architecture"
 description: How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
 tags: [architecture]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T22:25:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:02:42Z }
 sources:
   - id: plan
     resource: /PLAN.md
@@ -313,7 +313,7 @@ that attribute only when it reads the switch as off; a switch it cannot read lea
 changed.
 **Evidence:** the manifest's css is applied before any DOM exists, so before any script of No
 Sale's can run (ARCH-04): a condition on it must be one the page carries; the wireframes' error
-line on SC-03: "Couldn't read No Sale's setting. Pages are changed as before."; their UX rule:
+line on SC-03: "Couldn't read the setting, so pages are still changed. Reopen to retry."; their UX rule:
 nothing shown and then taken away.[^wireframes]
 **Alternative considered:** registering and unregistering the content script and its stylesheet
 from the popup with `chrome.scripting.registerContentScripts`.
