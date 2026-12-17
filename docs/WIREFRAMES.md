@@ -286,7 +286,7 @@ The drawing shows the popup switched on, left, and switched off, right.
 | [7] Discounts are hidden on      |    | [7] Discounts are showing on     |
 |     Amazon again.                |    |     Amazon now.                  |
 +----------------------------------+    +----------------------------------+
-| [8] Privacy        How it works  |    | [8] Privacy        How it works  |
+| [8] Privacy  How it works  Report |    | [8] Privacy  How it works  Report |
 +----------------------------------+    +----------------------------------+
 ```
 
@@ -313,7 +313,7 @@ The drawing shows the popup switched on, left, and switched off, right.
 - [7] After the switch is changed, and only then, what changed: "Discounts are showing on Amazon
   now." or "Discounts are hidden on Amazon again." (guess). Open tabs follow the switch, so no
   reload is asked for.
-- [8] Links to the privacy page and to the welcome page, which opens on install.
+- [8] Links to the privacy page, to the welcome page, which opens on install, and to "Report a problem" on the public support page (plot-armor-site), since this repository is private.
 
 **Empty:** the first time it opens, nothing has been changed yet: the switch is on, and [6] reads
 "No pages changed yet." (guess).
