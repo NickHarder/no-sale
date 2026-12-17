@@ -42,15 +42,17 @@ const SIZE_AND_COLOUR_CHOICES = `${WHILE_SWITCHED_ON} :is(#twister, #twister-plu
 
 /**
  * A search page's list of results: its cards and the sponsored carousels among them (DV-09); cards
- * added as the page scrolls match it too.
+ * added as the page scrolls match it too. A category page's grid (`#dossier-asin-grid`) is made of
+ * the same cards (the zero-context review's "Next" list).
  */
-const SEARCH_RESULTS = `${WHILE_SWITCHED_ON} .s-main-slot`;
+const SEARCH_RESULTS = `${WHILE_SWITCHED_ON} :is(.s-main-slot, #dossier-asin-grid)`;
 
 /**
  * Every carousel of a product page, sponsored or not: similar items, sponsored products, bundles,
- * comparisons (DV-09).
+ * comparisons (DV-09); and the browsing-history carousel at the foot of nearly every page (`#rhf`),
+ * made of the same cards (the zero-context review's "Next" list).
  */
-const ANY_CAROUSEL = `${WHILE_SWITCHED_ON} [id^='sims-']`;
+const ANY_CAROUSEL = `${WHILE_SWITCHED_ON} :is([id^='sims-'], #rhf)`;
 
 /** A card's price paid, which a card rule must never hold. */
 const NEVER_A_CARD_PRICE_PAID = ":not(:has(.a-price:not(.a-text-price)))";

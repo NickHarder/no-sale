@@ -4,11 +4,7 @@ title: "No Sale: the architecture"
 description: How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
 tags: [architecture]
 status: draft
-<<<<<<< HEAD
-generated: { by: claude-code/2.1.340, at: 2026-12-13T08:51:39Z }
-=======
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:02:42Z }
->>>>>>> origin/claude/project-thread-t9ezn3
 sources:
   - id: plan
     resource: /PLAN.md

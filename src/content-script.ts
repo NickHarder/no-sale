@@ -8,6 +8,10 @@
  *    adds one to the count of pages changed; and it counts a search, or a product page opened from
  *    a search, for phase 4's signal (DR-03), from the address and the page it came from alone.
  *
+ * 3. While the page is open, it follows the switch: turned off or on from the popup, the mark is put
+ *    on or taken off at once, so an open tab shows the change without a reload. A page turned on
+ *    this way is not counted; it was not loaded with No Sale on.
+ *
  * It hides nothing itself: the manifest's stylesheet has hidden the framing before the page was
  * drawn (the architecture's DV-01). It reads nothing of the page but that one yes or no, the page's
  * path and whether it was opened from Amazon's search, and keeps nothing but three numbers (the
@@ -20,7 +24,7 @@ import {
   SEARCHES_COUNT_KEY,
   visitKindOf,
 } from "./search-counts.ts";
-import { isOnForShop, SWITCH_STATE_KEY, switchStateFrom } from "./settings.ts";
+import { isOnForShop, SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
 
 /** Resolve once the page's HTML has been parsed. */
 function whenPageIsParsed(): Promise<void> {
@@ -55,17 +59,38 @@ async function countThisPage(): Promise<void> {
   }
 }
 
+/** Put the switched-off mark on the page, or take it off, as the switch says. */
+function markThePage(switchState: SwitchState | null): void {
+  if (isOnForShop(switchState, "amazon")) {
+    document.documentElement.removeAttribute(SWITCHED_OFF_ATTRIBUTE);
+  } else {
+    document.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
+  }
+}
+
+/** Follow the switch while the page is open, so a turn applies to open tabs at once. */
+function followTheSwitch(): void {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    const switchChange = changes[SWITCH_STATE_KEY];
+    if (areaName !== "local" || switchChange === undefined) {
+      return;
+    }
+    markThePage(switchStateFrom(switchChange.newValue));
+  });
+}
+
 /** Read the switch; mark the page as switched off when it is, or count it when it is on. */
 async function applyTheSwitch(): Promise<void> {
   const stored = await chrome.storage.local.get(SWITCH_STATE_KEY);
   const switchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
+  markThePage(switchState);
   if (!isOnForShop(switchState, "amazon")) {
-    document.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
     return;
   }
   await countThisPage();
 }
 
+followTheSwitch();
 applyTheSwitch().catch((error: unknown) => {
   // The page stays changed and only the count misses it, as the architecture accepts.
   console.error("No Sale could not read its switch or count this page:", error);

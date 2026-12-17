@@ -326,7 +326,7 @@ for (const savedPage of savedPages()) {
 }
 
 describe("the toolbar switch, end to end (EV-08)", () => {
-  it("turns the framing back on from the next page, counts nothing while off, and on again", async () => {
+  it("shows the framing on open tabs at once when off, counts nothing while off, and on again", async () => {
     const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
     expect(saleSavedPage, "a saved sale page").toBeDefined();
     if (saleSavedPage === undefined) {
@@ -394,9 +394,14 @@ describe("the toolbar switch, end to end (EV-08)", () => {
       await expect.poll(() => popupPage.locator("#off-for").textContent()).toMatch(/^Off for /);
       await expect
         .poll(() => popupPage.getByRole("status").textContent(), {
-          message: "the reload hint, said by the live region",
+          message: "what changed, said by the live region",
         })
-        .toBe("Reload the page to see the change.");
+        .toBe("Discounts are showing on Amazon now.");
+      await expect
+        .poll(async () => (await shownPage(shopPage)).visibleFraming.length, {
+          message: "framing shown on the open tab, with no reload",
+        })
+        .toBeGreaterThan(0);
 
       await shopPage.reload({ waitUntil: "load" });
       await expect
@@ -409,6 +414,11 @@ describe("the toolbar switch, end to end (EV-08)", () => {
 
       await switchControl.click();
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
+      await expect
+        .poll(async () => (await shownPage(shopPage)).visibleFraming, {
+          message: "hidden again on the open tab, with no reload",
+        })
+        .toEqual([]);
       await shopPage.reload({ waitUntil: "load" });
       expect((await shownPage(shopPage)).visibleFraming, "hidden again once on").toEqual([]);
       expect(await countAfterWaiting(context, shopPage, 2), "counted again once on").toBe(2);
