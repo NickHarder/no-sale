@@ -4,7 +4,11 @@ title: "No Sale: the screens a shopper sees"
 description: The three screens No Sale touches, an Amazon product page and an Amazon search page as it leaves them and its toolbar popup, drawn low-fidelity in text with their elements, their states, the flow between them and the UX rules the build keeps.
 tags: [product, design]
 status: draft
+<<<<<<< HEAD
 generated: { by: claude-code/2.1.340, at: 2026-12-13T03:30:18Z }
+=======
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:09:20Z }
+>>>>>>> origin/claude/project-thread-t9ezn3
 sources:
   - id: users
     resource: /USERS.md
@@ -275,53 +279,51 @@ The drawing shows the popup switched on, left, and switched off, right.
                        [1] ( icon )                            [1] ( icon )
 +----------------------------------+    +----------------------------------+
 | [2] No Sale                      |    | [2] No Sale                      |
-|     Hides the "was" price and    |    |     Hides the "was" price and    |
-|     the savings.                 |    |     the savings.                 |
+|     Amazon prices, without the   |    |     Amazon prices, without the   |
+|     discount.                    |    |     discount.                    |
 +----------------------------------+    +----------------------------------+
-| [3] On                [ on  ]    |    | [3] Off               [ off ]    |
+| [3] Hide discounts    [ On  ]    |    | [3] Hide discounts    [ Off ]    |
 |                                  |    | [4] Off for 2 days, 3 hours.     |
-| [5] Where:                       |    | [5] Where:                       |
-|     (o) Every shop               |    |     (o) Every shop               |
-|     ( ) Amazon alone             |    |     ( ) Amazon alone             |
 +----------------------------------+    +----------------------------------+
 | [6] 37 pages changed             |    | [6] 37 pages changed             |
 +----------------------------------+    +----------------------------------+
-| [7] Reload the page to see the   |    | [7] Reload the page to see the   |
-|     change.                      |    |     change.                      |
+| [7] Reload the page to apply.    |    | [7] Reload the page to apply.    |
 +----------------------------------+    +----------------------------------+
 ```
 
-- [1] No Sale's icon in Chrome's toolbar, which the popup opens from: the same icon on and off
-  (guess).
-- [2] The name, "No Sale", and one line on what it does: "Hides the "was" price and the savings."
+- [1] No Sale's icon in Chrome's toolbar, which the popup opens from: the same icon on and off,
+  a white price tag with its percent-off struck out, on the family's terracotta rounded square
+  (`src/icons/`).
+- [2] The name, "No Sale", and one line on what it does: "Amazon prices, without the discount."
   (guess). No Amazon mark ([CMP-02](/audit/compliance.md)).
-- [3] The switch, "On" or "Off" in words, read from and written to `chrome.storage.local`, never
+- [3] The switch, labelled "Hide discounts", "On" or "Off" in words, read from and written to `chrome.storage.local`, never
   the page's own storage ([SEC-04](/audit/security.md)). Acted on, it turns No Sale off or on
   where [5] says, from the next page load (UC-04).
 - [4] How long No Sale has been off, shown only while it is off: "Off for 2 days, 3 hours.",
   counted from the time the switch was turned off, which is kept with the switch (UC-04). It is
   the only reminder: the popup never speaks first.
 - [5] Where the switch applies: every shop, or Amazon alone, as the plan and UC-04 say. No Sale
-  works on Amazon alone today, so the two do the same until a second shop is added; the draft
-  shows the choice now (guess).
+  works on Amazon alone today, so the two do the same until a second shop is added; the choice
+  is kept in the setting but hidden from the popup until a second shop makes it mean something
+  (guess).
 - [6] How many pages No Sale has changed, the count kept in `chrome.storage.local`: one number,
   with no list of which pages, no money and no trend (UC-04). From phase 4, the plan's signal needs
   the searches and the product pages opened from them; the draft adds them here as two more plain
   numbers (guess).
-- [7] After the switch or [5] is changed, and only then: "Reload the page to see the change."
+- [7] After the switch or [5] is changed, and only then: "Reload the page to apply."
   (guess). No reload button: see "Considered and cut".
 
 **Empty:** the first time it opens, nothing has been changed yet: the switch is on, and [6] reads
-"No pages changed yet. No Sale works on amazon.com." (guess).
+"No pages changed yet." (guess).
 
 **Loading:** nothing to fetch. The popup reads the switch and the count from
 `chrome.storage.local` as it opens and draws them in its first frame; until the read answers,
 [3] and [6] are drawn empty, never in a guessed position (guess).
 
-**Error:** the setting cannot be read: [3] is drawn disabled and the popup says "Couldn't read No
-Sale's setting. Pages are changed as before. Close this and open it again." The switch cannot be
-written: it goes back where it was, and the popup says "Couldn't change the switch. No Sale is
-still on. Try again." (or "still off"). The count cannot be read: [6] says "Count not available."
+**Error:** the setting cannot be read: [3] is drawn disabled and the popup says "Couldn't read the
+setting, so pages are still changed. Reopen to retry." The switch cannot be written: it goes back
+where it was, and the popup says "Couldn't save. Still on. Try again." (or "Still off"). The count
+cannot be read: [6] says "Count unavailable."
 (guess, each; what a page does when the switch cannot be read is the architecture's to confirm).
 
 **Refused:** AP-01 finds no setting that shows the saving, on hover or anywhere: the only way to

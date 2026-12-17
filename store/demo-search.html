@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  Made-up search results for the store images: Amazon's markup for a result card's price, struck
+  "List:" price and deal badge, which No Sale's stylesheet reads, on a plain page with no shop's
+  look, name or mark. tools/make-store-images.ts serves it at an amazon.com search address.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Results for "kettle"</title>
+    <style>
+      body { margin: 0; font: 15px/1.4 system-ui, sans-serif; color: #1f2328; background: #fff; }
+      .bar { height: 56px; background: #2b2f36; }
+      .s-main-slot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 28px 40px; }
+      [data-component-type="s-search-result"] { border: 1px solid #e4e7eb; border-radius: 12px; padding: 16px; }
+      .photo { height: 150px; border-radius: 8px; background: #eef0f2; display: grid; place-items: center; margin-bottom: 12px; }
+      h2 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+      .stars { color: #d9902b; letter-spacing: 1px; }
+      .a-badge { display: inline-block; background: #c4332d; color: #fff; font-weight: 700; font-size: 12px; padding: 3px 8px; border-radius: 4px; margin: 6px 0; }
+      .a-price:not(.a-text-price) { font-size: 24px; font-weight: 500; }
+      .was { color: #59636e; font-size: 13px; }
+      .a-text-price[data-a-strike="true"] { text-decoration: line-through; }
+    </style>
+  </head>
+  <body>
+    <div class="bar"></div>
+    <div class="s-main-slot">
+      <div data-component-type="s-search-result">
+        <div class="photo"><svg width="90" height="100" viewBox="0 0 90 100" aria-hidden="true"><rect x="10" y="25" width="64" height="70" rx="14" fill="#6f7f95" /><path d="M74 40 h8 a6 6 0 0 1 6 6 v20 a6 6 0 0 1 -6 6 h-8" fill="none" stroke="#6f7f95" stroke-width="7" /><rect x="22" y="10" width="40" height="18" rx="6" fill="#4f5d70" /></svg></div>
+        <h2>Steel electric kettle, 1.7 L</h2>
+        <div><span class="stars">★★★★☆</span> 9,412</div>
+        <div><span class="a-badge" data-a-badge-type="deal">Limited time deal</span></div>
+        <div><span class="a-price">$29.99</span></div>
+        <div class="was">List: <span class="a-price a-text-price" data-a-strike="true">$54.99</span></div>
+      </div>
+      <div data-component-type="s-search-result">
+        <div class="photo"><svg width="90" height="100" viewBox="0 0 90 100" aria-hidden="true"><rect x="10" y="25" width="64" height="70" rx="14" fill="#c98b5a" /><path d="M74 40 h8 a6 6 0 0 1 6 6 v20 a6 6 0 0 1 -6 6 h-8" fill="none" stroke="#c98b5a" stroke-width="7" /><rect x="22" y="10" width="40" height="18" rx="6" fill="#a66d42" /></svg></div>
+        <h2>Gooseneck pour-over kettle</h2>
+        <div><span class="stars">★★★★★</span> 2,086</div>
+        <div><span class="a-price">$42.00</span></div>
+        <div class="was">Typical: <span class="a-price a-text-price" data-a-strike="true">$69.00</span></div>
+      </div>
+      <div data-component-type="s-search-result">
+        <div class="photo"><svg width="90" height="100" viewBox="0 0 90 100" aria-hidden="true"><rect x="10" y="25" width="64" height="70" rx="14" fill="#4f8a77" /><path d="M74 40 h8 a6 6 0 0 1 6 6 v20 a6 6 0 0 1 -6 6 h-8" fill="none" stroke="#4f8a77" stroke-width="7" /><rect x="22" y="10" width="40" height="18" rx="6" fill="#3f6b5e" /></svg></div>
+        <h2>Glass kettle with tea infuser</h2>
+        <div><span class="stars">★★★★☆</span> 4,530</div>
+        <div><span class="a-badge" data-a-badge-type="deal">Holiday deal</span></div>
+        <div><span class="a-price">$34.95</span></div>
+        <div class="was">List: <span class="a-price a-text-price" data-a-strike="true">$49.95</span></div>
+      </div>
+    </div>
+  </body>
+</html>
