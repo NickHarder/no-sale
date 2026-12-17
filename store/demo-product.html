@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  A made-up product page for the store images: Amazon's markup for the price block and the deal
+  badge, which No Sale's stylesheet reads, around a plain page with no shop's look, name or mark.
+  tools/make-store-images.ts serves it at an amazon.com address so the real extension acts on it.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Trailhead 24 L Daypack</title>
+    <style>
+      body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: #1f2328; background: #fff; }
+      .bar { height: 56px; background: #2b2f36; }
+      main { display: flex; gap: 40px; padding: 32px 40px; }
+      .photo { width: 360px; height: 360px; border-radius: 12px; background: #eef0f2; display: grid; place-items: center; }
+      h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+      .rating { color: #59636e; margin-bottom: 14px; }
+      .stars { color: #d9902b; letter-spacing: 2px; }
+      .dealBadge { display: inline-block; background: #c4332d; color: #fff; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 4px; margin-bottom: 10px; }
+      #corePriceDisplay_desktop_feature_div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+      .savingsPercentage { color: #c4332d; font-size: 30px; font-weight: 300; }
+      .priceToPay { font-size: 34px; font-weight: 500; }
+      .basisPrice { flex-basis: 100%; color: #59636e; font-size: 14px; }
+      .a-text-price[data-a-strike="true"] { text-decoration: line-through; }
+      .details { margin-top: 18px; color: #3d444d; max-width: 460px; }
+      .details li { margin: 4px 0; }
+      .buy { margin-top: 20px; display: inline-block; background: #2b2f36; color: #fff; padding: 10px 26px; border-radius: 20px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="bar"></div>
+    <main id="product">
+      <div class="photo">
+        <svg width="210" height="250" viewBox="0 0 210 250" aria-hidden="true">
+          <path d="M70 40 C70 10 140 10 140 40" fill="none" stroke="#3f6b5e" stroke-width="10" />
+          <rect x="30" y="40" width="150" height="200" rx="40" fill="#4f8a77" />
+          <rect x="55" y="130" width="100" height="80" rx="18" fill="#3f6b5e" />
+          <rect x="70" y="150" width="70" height="8" rx="4" fill="#9cc7b8" />
+        </svg>
+      </div>
+      <div id="ppd">
+        <h1>Trailhead 24 L Daypack</h1>
+        <div class="rating"><span class="stars">★★★★☆</span> 1,284 ratings</div>
+        <div id="dealBadge_feature_div">
+          <span class="dealBadge" data-csa-c-owner="DealsX">Limited time deal</span>
+        </div>
+        <div id="corePriceDisplay_desktop_feature_div">
+          <span class="savingsPercentage">-38%</span>
+          <span class="a-price priceToPay">$49.99</span>
+          <div class="basisPrice">
+            Typical price: <span class="a-price a-text-price" data-a-strike="true">$79.99</span>
+          </div>
+        </div>
+        <ul class="details">
+          <li>Padded laptop sleeve, fits 15 inches</li>
+          <li>Water-resistant shell, two side pockets</li>
+          <li>Weighs 0.8 kg</li>
+        </ul>
+        <span class="buy">Add to cart</span>
+      </div>
+    </main>
+  </body>
+</html>

@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-17
+* **Update**: store assets drafted for phase 5: the toolbar and store icons (a plum price tag with its percent-off struck out, on the family's cream with a coral accent, drawn by tools/make-icons.ts), three 1280x800 screenshots and the 440x280 and 1400x560 tiles (tools/make-store-images.ts, from the real extension on made-up demo pages, so no image shows a real product or Amazon's look). The popup's words are one short line per control, and the "Where" choice is hidden while it does nothing ([the wireframes](/WIREFRAMES.md), SC-03). All of it is a draft for the owner's review.
+
 ## 2026-12-09
 * **Update**: [the plan](/PLAN.md)'s Requirements statuses: the extension, the price shown and the savings hidden are met; the "etc" is met differently (coupons kept, no live countdown to save). The plan waits for the owner's approval again. The README says how to build No Sale and load it in Chrome; the handoff is refreshed after phase 4.
 * **Update**: phase 4 built: on Amazon's search pages, each card keeps its price paid and loses the row with its struck-through price and label, and its deal badge; "Overall Pick" stays, and cards added on scroll are covered by the stylesheet. The content script also counts searches and product pages opened from them (DR-03), shown in the popup. No sponsored card was served to the saver, so every card is treated alike ([DV-09](/ARCHITECTURE.md)).

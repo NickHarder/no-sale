@@ -48,9 +48,7 @@ describe("popupView", () => {
   });
 
   it("says nothing has been changed yet", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0).countText).toBe(
-      "No pages changed yet.",
-    );
+    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0).countText).toBe("No pages changed yet.");
   });
 
   it("shows Off and how long, while off", () => {
