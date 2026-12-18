@@ -1,5 +1,6 @@
 /**
- * The content script, which runs on every Amazon page from its very start (`document_start`):
+ * The content script, which runs on every page of a shop No Sale works on (`src/shops.ts`) from its
+ * very start (`document_start`):
  *
  * 1. It reads the switch. Only when the shopper has switched No Sale off does it put the
  *    switched-off mark on the page, which turns every rule of the stylesheet off, so Amazon's page
@@ -11,12 +12,22 @@
  * 3. While the page is open, it follows the switch: turned off or on from the popup, the mark is put
  *    on or taken off at once, so an open tab shows the change without a reload. A page turned on
  *    this way is not counted; it was not loaded with No Sale on.
+ * 4. On a shop whose badges its markup does not tell apart (every shop but Amazon), it reads the
+ *    words of the elements the shop's text rules name and marks the sale framing among them, once
+ *    the page is parsed and then as cards arrive (`other-shops-rules.ts`). It marks whether the
+ *    switch is on or off: the stylesheet hides what is marked only while it is on.
  *
- * It hides nothing itself: the manifest's stylesheet has hidden the framing before the page was
- * drawn (the architecture's DV-01). It reads nothing of the page but that one yes or no, the page's
+ * It hides nothing itself: the shop's stylesheet in the manifest has hidden the framing it can
+ * name before the page was drawn (the architecture's DV-01), and hides what is marked. It reads
+ * nothing of the page but that one yes or no, the words of the badges its rules name, the page's
  * path and whether it was opened from Amazon's search, and keeps nothing but three numbers (the
  * audit's SEC-01 and SEC-04).
  */
+import {
+  MARKED_FRAMING_ATTRIBUTE,
+  OTHER_SHOPS_RULES,
+  textFramingElements,
+} from "./other-shops-rules.ts";
 import { PAGES_CHANGED_COUNT_KEY, pagesChangedCountFrom } from "./pages-changed-count.ts";
 import { pageHasSaleFraming, SWITCHED_OFF_ATTRIBUTE } from "./sale-framing-rules.ts";
 import {
@@ -25,6 +36,79 @@ import {
   visitKindOf,
 } from "./search-counts.ts";
 import { isOnForShop, SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
+import { stylesheetRulesForShop } from "./shop-rules.ts";
+import { type Shop, shopOfHost } from "./shops.ts";
+
+/** Thrown when the content script runs on a host the manifest should not have given it. */
+class UnknownShopError extends Error {
+  override readonly name = "UnknownShopError";
+}
+
+/** The shop of this page; the manifest runs the script on no other host. */
+function currentShop(): Shop {
+  const shop = shopOfHost(location.hostname);
+  if (shop === null) {
+    throw new UnknownShopError(
+      `No Sale has no rules for ${location.hostname}: add it to src/shops.ts or take it out of the manifest.`,
+    );
+  }
+  return shop;
+}
+
+/** This page's shop. */
+const PAGE_SHOP = currentShop();
+
+/**
+ * Mark the sale framing the shop's text rules find in a page or a part just added, and say whether
+ * any was found.
+ */
+function markTextFraming(root: ParentNode): boolean {
+  if (PAGE_SHOP === "amazon") {
+    return false;
+  }
+  const framingElements = textFramingElements(root, OTHER_SHOPS_RULES[PAGE_SHOP]);
+  for (const framingElement of framingElements) {
+    framingElement.setAttribute(MARKED_FRAMING_ATTRIBUTE, "");
+  }
+  return framingElements.length > 0;
+}
+
+/** Mark cards as the shop adds them, a frame at a time, for as long as the page is open. */
+function markTextFramingAsCardsArrive(): void {
+  if (PAGE_SHOP === "amazon") {
+    return;
+  }
+  const addedElements = new Set<Element>();
+  let isFrameRequested = false;
+  const markAdded = (): void => {
+    isFrameRequested = false;
+    const elementsToMark = Array.from(addedElements).filter((element) => element.isConnected);
+    addedElements.clear();
+    for (const element of elementsToMark) {
+      // The rules read an element's own words: a badge whose words were just written is read
+      // through its parent, so a candidate the change sits inside is read again too.
+      markTextFraming(element.parentElement ?? element);
+    }
+  };
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      const changedElement =
+        mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
+      if (changedElement !== null) {
+        addedElements.add(changedElement);
+      }
+    }
+    if (!isFrameRequested && addedElements.size > 0) {
+      isFrameRequested = true;
+      requestAnimationFrame(markAdded);
+    }
+  });
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+}
 
 /** Resolve once the page's HTML has been parsed. */
 function whenPageIsParsed(): Promise<void> {
@@ -44,11 +128,16 @@ async function addOneTo(countKey: string): Promise<void> {
   await chrome.storage.local.set({ [countKey]: previousCount + 1 });
 }
 
-/** Count the page: changed when the stylesheet hid framing; a search or a page opened from one. */
-async function countThisPage(): Promise<void> {
-  await whenPageIsParsed();
-  if (pageHasSaleFraming(document)) {
+/**
+ * Count the page: changed when the stylesheet hid framing or text framing was marked; on Amazon, a
+ * search or a page opened from one (DR-03 is Amazon's signal).
+ */
+async function countThisPage(hasMarkedFraming: boolean): Promise<void> {
+  if (hasMarkedFraming || pageHasSaleFraming(document, stylesheetRulesForShop(PAGE_SHOP))) {
     await addOneTo(PAGES_CHANGED_COUNT_KEY);
+  }
+  if (PAGE_SHOP !== "amazon") {
+    return;
   }
   const visitKind = visitKindOf(location.pathname, document.referrer);
   if (visitKind === "search") {
@@ -61,7 +150,7 @@ async function countThisPage(): Promise<void> {
 
 /** Put the switched-off mark on the page, or take it off, as the switch says. */
 function markThePage(switchState: SwitchState | null): void {
-  if (isOnForShop(switchState, "amazon")) {
+  if (isOnForShop(switchState, PAGE_SHOP)) {
     document.documentElement.removeAttribute(SWITCHED_OFF_ATTRIBUTE);
   } else {
     document.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
@@ -79,15 +168,21 @@ function followTheSwitch(): void {
   });
 }
 
-/** Read the switch; mark the page as switched off when it is, or count it when it is on. */
+/**
+ * Read the switch and mark the page as switched off when it is; once the page is parsed, mark its
+ * text framing and keep marking as cards arrive, and count the page when the switch is on.
+ */
 async function applyTheSwitch(): Promise<void> {
   const stored = await chrome.storage.local.get(SWITCH_STATE_KEY);
   const switchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
   markThePage(switchState);
-  if (!isOnForShop(switchState, "amazon")) {
+  await whenPageIsParsed();
+  const hasMarkedFraming = markTextFraming(document);
+  markTextFramingAsCardsArrive();
+  if (!isOnForShop(switchState, PAGE_SHOP)) {
     return;
   }
-  await countThisPage();
+  await countThisPage(hasMarkedFraming);
 }
 
 followTheSwitch();

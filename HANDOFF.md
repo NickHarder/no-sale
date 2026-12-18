@@ -16,6 +16,7 @@ are built and green; phase 5, the Chrome Web Store listing, waits on the owner's
 | Phase 2, the switch | The toolbar popup turns No Sale off and on and shows the counts; every rule waits on `html:not([data-no-sale-off])` | `ts-e2e`, the switch case |
 | Phase 3, the rest of the framing | Deal badges and the countdown inside them are hidden; Amazon's Choice stays; a redraw after load shows nothing, so no watcher | `ts-e2e`, the redraw case |
 | Phase 4, search results | Each card keeps its price paid and loses its struck-through row and deal badge; cards added on scroll are covered; searches and product pages opened from them are counted | `ts-e2e`, the search case |
+| More shops | Walmart, Target, Best Buy, eBay and Etsy beside Amazon, each with rules read from its live pages on 2026-12-18 ([DV-11](docs/ARCHITECTURE.md)) | `ts-unit` (`tests/other-shops.test.ts`), `ts-e2e` (the shops case) |
 | Phase 5, the store | Not started: it needs the owner's developer account and fee | `make blockers` |
 | CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | Pull requests 1 to 6 green and merged; 7 (sponsored savings) and 8 (the review's fixes, on top of 7) open, CI refused by the account's billing |
 

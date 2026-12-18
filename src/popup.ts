@@ -1,7 +1,7 @@
 /**
  * The toolbar popup (the wireframes' SC-03): it reads the switch and the count from
  * `chrome.storage.local` as it opens, draws them, and writes the switch when the shopper turns it.
- * Open Amazon tabs follow the switch at once (the content script listens for it), so the live
+ * Open shop tabs follow the switch at once (the content script listens for it), so the live
  * region says what changed rather than asking for a reload. What it says comes from
  * `popup-view.ts`.
  */
@@ -39,11 +39,11 @@ const errorLine = popupElement("error", HTMLParagraphElement);
 const countLine = popupElement("count", HTMLParagraphElement);
 const switchSaidLine = popupElement("switch-said", HTMLParagraphElement);
 
-/** What the live region says once the switch is turned off: open Amazon tabs change at once. */
-const TURNED_OFF_TEXT = "Discounts are showing on Amazon now.";
+/** What the live region says once the switch is turned off: open shop tabs change at once. */
+const TURNED_OFF_TEXT = "Discounts are showing now.";
 
 /** What the live region says once the switch is turned on again. */
-const TURNED_ON_TEXT = "Discounts are hidden on Amazon again.";
+const TURNED_ON_TEXT = "Discounts are hidden again.";
 
 /** The switch as last read or written, or null when it could not be read. */
 let currentSwitchState: SwitchState | null = null;

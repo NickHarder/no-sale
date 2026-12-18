@@ -29,6 +29,7 @@ import { type BrowserContext, chromium, type Page } from "playwright";
 import { describe, expect, it } from "vitest";
 
 import { type SavedPage, savedPageHtml, savedPages } from "./saved-pages.ts";
+import { SHOP_PAGE_COPIES, shopPageCopyAddress } from "./shop-page-copies.ts";
 
 /** The built extension, which `npm run e2e` writes before this test runs. */
 const BUILT_EXTENSION_FOLDER = join(import.meta.dirname, "..", "dist");
@@ -125,22 +126,33 @@ class ExtensionWorldMissingError extends Error {
   override readonly name = "ExtensionWorldMissingError";
 }
 
-/** Serve every saved page at its Amazon address, and abort every other request. */
+/**
+ * Serve every saved page at its Amazon address and every copy of another shop's markup at its
+ * shop's address, and abort every other request.
+ */
 async function serveSavedPages(context: BrowserContext): Promise<void> {
   const savedPageByAddress = new Map(
-    savedPages().map((savedPage) => [savedPage.address, savedPage]),
+    savedPages().map((savedPage) => [savedPage.address, savedPageHtml(savedPage)]),
+  );
+  const shopCopyByAddress = new Map(
+    SHOP_PAGE_COPIES.map((copy, copyIndex) => [
+      shopPageCopyAddress(copyIndex),
+      `<!doctype html><html><head><title>${copy.title}</title></head><body>${copy.bodyHtml}</body></html>`,
+    ]),
   );
   await context.route("**/*", async (route) => {
-    const savedPage = savedPageByAddress.get(route.request().url());
-    if (route.request().url().startsWith("chrome-extension://")) {
+    const requestedAddress = route.request().url();
+    const pageHtml =
+      savedPageByAddress.get(requestedAddress) ?? shopCopyByAddress.get(requestedAddress);
+    if (requestedAddress.startsWith("chrome-extension://")) {
       await route.continue();
       return;
     }
-    if (savedPage === undefined) {
+    if (pageHtml === undefined) {
       await route.abort();
       return;
     }
-    await route.fulfill({ status: 200, contentType: "text/html", body: savedPageHtml(savedPage) });
+    await route.fulfill({ status: 200, contentType: "text/html", body: pageHtml });
   });
 }
 
@@ -396,7 +408,7 @@ describe("the toolbar switch, end to end (EV-08)", () => {
         .poll(() => popupPage.getByRole("status").textContent(), {
           message: "what changed, said by the live region",
         })
-        .toBe("Discounts are showing on Amazon now.");
+        .toBe("Discounts are showing now.");
       await expect
         .poll(async () => (await shownPage(shopPage)).visibleFraming.length, {
           message: "framing shown on the open tab, with no reload",
@@ -557,6 +569,61 @@ describe("a search card added after load, end to end (EV-10)", () => {
           })
           .toBe(1);
       }
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("the shops beside Amazon, end to end", () => {
+  it("hides each shop's framing and keeps its price paid, in Chromium", async () => {
+    const context = await openChromium(true);
+    try {
+      const page = await context.newPage();
+      for (const [copyIndex, copy] of SHOP_PAGE_COPIES.entries()) {
+        await page.goto(shopPageCopyAddress(copyIndex), { waitUntil: "load" });
+        const label = `${copy.shop}: ${copy.title}`;
+        const isShown = (elementId: string): Promise<boolean> =>
+          page.evaluate((id) => document.getElementById(id)?.checkVisibility() === true, elementId);
+        for (const hiddenId of copy.hiddenIds) {
+          await expect
+            .poll(() => isShown(hiddenId), { message: `${label}, ${hiddenId}` })
+            .toBe(false);
+        }
+        for (const keptId of copy.keptIds) {
+          expect(await isShown(keptId), `${label}, ${keptId}`).toBe(true);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  it("hides a badge on a card the shop adds after load", async () => {
+    const copyIndex = SHOP_PAGE_COPIES.findIndex(
+      (copy) => copy.shop === "walmart" && copy.hiddenIds.includes("deal-badge"),
+    );
+    expect(copyIndex, "a Walmart copy with a Deal badge").toBeGreaterThanOrEqual(0);
+    const context = await openChromium(true);
+    try {
+      const page = await context.newPage();
+      await page.goto(shopPageCopyAddress(copyIndex), { waitUntil: "load" });
+      await page.evaluate(() => {
+        const addedBadge = document.createElement("span");
+        addedBadge.id = "added-deal-badge";
+        addedBadge.setAttribute("data-testid", "badgeTagComponent");
+        addedBadge.innerHTML = "<span>Clearance</span>";
+        document.body.append(addedBadge);
+      });
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => document.getElementById("added-deal-badge")?.checkVisibility() === true,
+            ),
+          { message: "the badge added after load" },
+        )
+        .toBe(false);
     } finally {
       await context.close();
     }

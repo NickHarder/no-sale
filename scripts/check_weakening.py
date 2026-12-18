@@ -98,6 +98,8 @@ def git(repository: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
         [git_executable, "-C", str(repository), *arguments],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",  # a changed picture is bytes, not text; its diff is never read
         check=False,
     )
 
