@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <!-- Small promo tile, direction A: a blank paper tag on harbour blue, no text. -->
+  <rect width="440" height="280" fill="#2E5A86"/>
+  <path d="M150 58 C 120 30, 70 40, 60 90 C 52 130, 90 150, 120 120" fill="none" stroke="#F2EEE5" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <g transform="translate(220 140) rotate(-35) translate(-60 -110)">
+    <path fill="#F2EEE5" fill-rule="evenodd" stroke="#F2EEE5" stroke-width="8" stroke-linejoin="round"
+      d="M8 52 L60 4 L112 52 V206 Q112 216 102 216 H18 Q8 216 8 206 Z M60 40 a14 14 0 1 0 0.01 0 Z"/>
+  </g>
+</svg>

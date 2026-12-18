@@ -34,8 +34,8 @@ describe("visitKindOf", () => {
 
 describe("searchCountsText", () => {
   it("says both numbers, in the singular where one", () => {
-    expect(searchCountsText(1, 1)).toBe("1 search, 1 product page opened from one");
-    expect(searchCountsText(12, 30)).toBe("12 searches, 30 product pages opened from them");
+    expect(searchCountsText(1, 1)).toBe("1 search, 1 product opened");
+    expect(searchCountsText(12, 30)).toBe("12 searches, 30 products opened");
   });
 
   it("says nothing before the first search", () => {

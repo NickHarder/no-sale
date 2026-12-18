@@ -6,14 +6,20 @@
  * - EV-04, not at the first paint: no framing element is visible when the parser inserts it, nor
  *   at the first frame (the audit's PERF-01).
  * - EV-02: none is visible after load.
- * - EV-01: the price paid reads as it does without the extension; EV-03: the page with no sale
- *   shows exactly the text it shows without the extension.
+ * - EV-01: the price paid reads as it does without the extension, every card's included; EV-03:
+ *   the product's own part of the page with no sale shows exactly the text it shows without the
+ *   extension (its carousels' savings of other products are hidden, as on every page).
  * - EV-05: the count in `chrome.storage.local` is one after a sale page on a fresh profile, and
- *   stays at none after the page with no sale.
+ *   stays at none after the page with no sale, whatever its carousels show (NS-01).
  * - EV-08: the toolbar switch, end to end.
  * - EV-09: deal badges hidden with the rest, and nothing shown when Amazon redraws the price block
  *   and the badge after load, as it does when a size or colour is picked.
  * - EV-10: search cards, and a card added after load, as the page adds them on scroll.
+ * - DV-09: the carousels' cards, sponsored or not, and the sponsored carousels inside the search
+ *   results, the same way.
+ * - The wireframes' accessibility floor, in Chromium itself: no screen reader's copy of a "was"
+ *   price is left ("List Price: $219.99", "List: $88.95"), and no link the rules emptied is left
+ *   for Tab to stop on.
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,20 +36,27 @@ const BUILT_EXTENSION_FOLDER = join(import.meta.dirname, "..", "dist");
 /** The extension's name, as the manifest gives it and Chrome names its isolated world. */
 const EXTENSION_NAME = "No Sale";
 
-/** The framing a shopper must not see: in a price block with its price paid, and struck prices. */
+/**
+ * The framing a shopper must not see: in a price block with its price paid, struck prices, and in
+ * every carousel, sponsored or not, and the search results, struck prices, shares saved and deal
+ * badges (DV-09).
+ */
 const FRAMING_SELECTOR = [
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPrice",
+  "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .basisPriceLegalMessage",
   "#corePriceDisplay_desktop_feature_div:has(.priceToPay) .savingsPercentage",
   "#ppd .a-text-price[data-a-strike='true']",
-  "[id^='sims-simsContainer_feature_div'] .a-text-price[data-a-strike='true']",
   "#ppd .dealBadge[data-csa-c-owner='DealsX']",
-  "[data-component-type='s-search-result'] .a-text-price[data-a-strike='true']",
-  "[data-component-type='s-search-result'] .a-badge[data-a-badge-type='deal']",
+  "[id^='sims-'] :is(.a-text-price[data-a-strike='true'], .a-text-strike)",
+  "[id^='sims-'] [class*='apex-savings-percent']",
+  "[id^='sims-'] :is([id$='_dealsXbadge-badge'], [class*='savingsRioCompliantBadgeWrapper'])",
+  ".s-main-slot .a-text-price[data-a-strike='true']",
+  ".s-main-slot .a-badge[data-a-badge-type='deal']",
 ].join(", ");
 
-/** The prices paid: a product page's, and each search card's. */
+/** The prices paid: a product page's, and each card's, in the carousels and the search results. */
 const PRICE_PAID_SELECTOR =
-  ".priceToPay, [data-component-type='s-search-result'] .a-price:not(.a-text-price)";
+  ".priceToPay, :is([id^='sims-'], .s-main-slot) .a-price:not(.a-text-price)";
 
 /** How long the count is waited for after load, in milliseconds. */
 const COUNT_WAIT_MILLISECONDS = 5000;
@@ -96,8 +109,16 @@ interface FirstPaintRecord {
 interface ShownPage {
   readonly pricesPaid: readonly string[];
   readonly visibleFraming: readonly string[];
-  readonly bodyText: string;
+  readonly productPartText: string;
+  readonly spokenWasPrices: readonly string[];
+  readonly emptiedLinks: readonly string[];
 }
+
+/** The start of a screen reader's copy of a "was" price, as Amazon writes it. */
+const SPOKEN_WAS_PRICE_PATTERN_SOURCE = "^(List|Typical|Was|New|New Condition)( price| Price)?:";
+
+/** The product's own part of a product page, apart from its carousels. */
+const PRODUCT_PART_SELECTOR = "#ppd";
 
 /** Thrown when the extension's isolated world cannot be found on the page. */
 class ExtensionWorldMissingError extends Error {
@@ -141,10 +162,10 @@ async function openChromium(withExtension: boolean): Promise<BrowserContext> {
   return context;
 }
 
-/** Read what the page shows: its prices paid, any visible framing, and its visible text. */
+/** Read what the page shows: its prices paid, any visible framing, and its product part's text. */
 async function shownPage(page: Page): Promise<ShownPage> {
   const shown = await page.evaluate(
-    ({ framingSelector, pricePaidSelector }) => {
+    ({ framingSelector, pricePaidSelector, productPartSelector, spokenWasPricePatternSource }) => {
       const visibleTextOf = (element: Element): string =>
         (element.textContent ?? "").replace(/\s+/g, " ").trim();
       const pricesPaid = Array.from(document.querySelectorAll(pricePaidSelector))
@@ -153,9 +174,34 @@ async function shownPage(page: Page): Promise<ShownPage> {
       const visibleFraming = Array.from(document.querySelectorAll(framingSelector))
         .filter((framingElement) => framingElement.checkVisibility())
         .map(visibleTextOf);
-      return { pricesPaid, visibleFraming, bodyText: document.body.innerText };
+      const productPart = document.querySelector<HTMLElement>(productPartSelector);
+      const productPartText = productPart?.innerText ?? "";
+      const spokenWasPricePattern = new RegExp(spokenWasPricePatternSource);
+      const spokenWasPrices = Array.from(
+        document.querySelectorAll(".a-offscreen, .apex-basisprice-offscreen-label"),
+      )
+        .filter(
+          (spokenCopy) =>
+            spokenCopy.checkVisibility() && spokenWasPricePattern.test(visibleTextOf(spokenCopy)),
+        )
+        .map(visibleTextOf);
+      const emptiedLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))
+        .filter(
+          (link) =>
+            link.checkVisibility() &&
+            link.querySelector("img") === null &&
+            visibleTextOf(link) !== "" &&
+            link.innerText.trim() === "",
+        )
+        .map((link) => link.outerHTML.replace(/\s+/g, " ").slice(0, 100));
+      return { pricesPaid, visibleFraming, productPartText, spokenWasPrices, emptiedLinks };
     },
-    { framingSelector: FRAMING_SELECTOR, pricePaidSelector: PRICE_PAID_SELECTOR },
+    {
+      framingSelector: FRAMING_SELECTOR,
+      pricePaidSelector: PRICE_PAID_SELECTOR,
+      productPartSelector: PRODUCT_PART_SELECTOR,
+      spokenWasPricePatternSource: SPOKEN_WAS_PRICE_PATTERN_SOURCE,
+    },
   );
   return shown;
 }
@@ -252,6 +298,8 @@ for (const savedPage of savedPages()) {
       expect(withExtension.firstPaint.visibleAtInsertion, "EV-04, at insertion").toEqual([]);
       expect(withExtension.firstPaint.visibleAtFirstFrame, "EV-04, at the first frame").toEqual([]);
       expect(withExtension.shown.visibleFraming, "EV-02, after load").toEqual([]);
+      expect(withExtension.shown.spokenWasPrices, "no 'was' price for a screen reader").toEqual([]);
+      expect(withExtension.shown.emptiedLinks, "no emptied link for Tab to stop on").toEqual([]);
       expect(withExtension.shown.pricesPaid, "EV-01, the price paid").toEqual(
         withoutExtension.shown.pricesPaid,
       );
@@ -264,8 +312,12 @@ for (const savedPage of savedPages()) {
         expect(withExtension.shown.pricesPaid.length, "a price paid is shown").toBeGreaterThan(0);
         expect(withExtension.count, "EV-05, counted once").toBe(1);
       } else {
-        expect(withExtension.shown.bodyText, "EV-03, the page as sent").toBe(
-          withoutExtension.shown.bodyText,
+        expect(
+          withoutExtension.shown.productPartText.length,
+          "the product part read",
+        ).toBeGreaterThan(0);
+        expect(withExtension.shown.productPartText, "EV-03, the product part as sent").toBe(
+          withoutExtension.shown.productPartText,
         );
         expect(withExtension.count, "EV-05, not counted").toBe(0);
       }
@@ -274,7 +326,7 @@ for (const savedPage of savedPages()) {
 }
 
 describe("the toolbar switch, end to end (EV-08)", () => {
-  it("turns the framing back on from the next page, counts nothing while off, and on again", async () => {
+  it("shows the framing on open tabs at once when off, counts nothing while off, and on again", async () => {
     const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
     expect(saleSavedPage, "a saved sale page").toBeDefined();
     if (saleSavedPage === undefined) {
@@ -293,11 +345,63 @@ describe("the toolbar switch, end to end (EV-08)", () => {
       const switchControl = popupPage.getByRole("switch");
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
       await expect.poll(() => popupPage.locator("#count").textContent()).toBe("1 page changed");
+      const rulesBelowTheText = await popupPage.evaluate(() => {
+        const sections = Array.from(document.querySelectorAll("section"));
+        const lastIndexWithText = sections.findLastIndex(
+          (section) => section.checkVisibility() && section.innerText.trim() !== "",
+        );
+        const lastSectionWithText = sections[lastIndexWithText];
+        const borderWidths = [
+          lastSectionWithText === undefined
+            ? "no section with text"
+            : getComputedStyle(lastSectionWithText).borderBottomWidth,
+          ...sections
+            .slice(lastIndexWithText + 1)
+            .flatMap((section) => [
+              getComputedStyle(section).borderTopWidth,
+              getComputedStyle(section).borderBottomWidth,
+            ]),
+        ];
+        return borderWidths.filter((borderWidth) => borderWidth !== "0px");
+      });
+      expect(rulesBelowTheText, "no rule drawn below the popup's last text").toEqual([]);
+      await popupPage.keyboard.press("Tab");
+      const focusRing = await popupPage.evaluate(() => {
+        const focusedElement = document.activeElement;
+        if (!(focusedElement instanceof HTMLElement)) {
+          return null;
+        }
+        const focusedStyle = getComputedStyle(focusedElement);
+        return {
+          role: focusedElement.getAttribute("role"),
+          outlineStyle: focusedStyle.outlineStyle,
+          outlineColor: focusedStyle.outlineColor,
+          textColor: getComputedStyle(document.body).color,
+        };
+      });
+      const liveRegion = popupPage.getByRole("status");
+      expect(await liveRegion.count(), "a live region, there before it speaks").toBe(1);
+      expect(await liveRegion.textContent(), "silent until the switch is used").toBe("");
+      expect(focusRing?.role, "the switch, first in the tab order").toBe("switch");
+      expect(focusRing?.outlineStyle, "a focus ring").toBe("solid");
+      expect(
+        focusRing?.outlineColor,
+        "the focus ring in the text's own colour, which keeps its contrast in light and dark",
+      ).toBe(focusRing?.textColor);
 
       await switchControl.click();
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("false");
       await expect.poll(() => popupPage.locator("#off-for").textContent()).toMatch(/^Off for /);
-      await expect.poll(() => popupPage.locator("#reload-hint").isVisible()).toBe(true);
+      await expect
+        .poll(() => popupPage.getByRole("status").textContent(), {
+          message: "what changed, said by the live region",
+        })
+        .toBe("Discounts are showing on Amazon now.");
+      await expect
+        .poll(async () => (await shownPage(shopPage)).visibleFraming.length, {
+          message: "framing shown on the open tab, with no reload",
+        })
+        .toBeGreaterThan(0);
 
       await shopPage.reload({ waitUntil: "load" });
       await expect
@@ -310,9 +414,47 @@ describe("the toolbar switch, end to end (EV-08)", () => {
 
       await switchControl.click();
       await expect.poll(() => switchControl.getAttribute("aria-checked")).toBe("true");
+      await expect
+        .poll(async () => (await shownPage(shopPage)).visibleFraming, {
+          message: "hidden again on the open tab, with no reload",
+        })
+        .toEqual([]);
       await shopPage.reload({ waitUntil: "load" });
       expect((await shownPage(shopPage)).visibleFraming, "hidden again once on").toEqual([]);
       expect(await countAfterWaiting(context, shopPage, 2), "counted again once on").toBe(2);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("a switch the popup cannot read, end to end (EV-08)", () => {
+  it("looks disabled as well as being disabled", async () => {
+    const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
+    expect(saleSavedPage, "a saved sale page").toBeDefined();
+    if (saleSavedPage === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      const shopPage = await context.newPage();
+      await shopPage.goto(saleSavedPage.address, { waitUntil: "load" });
+      const extensionId = await evaluateInExtensionWorld(context, shopPage, "chrome.runtime.id");
+      await evaluateInExtensionWorld(
+        context,
+        shopPage,
+        "chrome.storage.local.set({ noSaleSwitch: 'not a switch' })",
+      );
+      const popupPage = await context.newPage();
+      await popupPage.goto(`chrome-extension://${String(extensionId)}/popup.html`);
+      const switchControl = popupPage.getByRole("switch");
+      await expect.poll(() => switchControl.isDisabled()).toBe(true);
+      const disabledLook = await switchControl.evaluate((element) => ({
+        opacity: Number(getComputedStyle(element).opacity),
+        cursor: getComputedStyle(element).cursor,
+      }));
+      expect(disabledLook.opacity, "greyed").toBeLessThan(1);
+      expect(disabledLook.cursor, "no pointer").not.toBe("pointer");
     } finally {
       await context.close();
     }

@@ -20,12 +20,21 @@ npm run build     # writes dist/: the manifest, the stylesheet, the content scri
 
 In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick
 the `dist/` folder. Open an Amazon product page with a sale: you see one price, with no "List
-Price", "Typical price", percentage or deal badge. No Sale's icon in the toolbar opens its switch
+Price", "Typical price", percentage or deal badge, and the cards of search results and of every
+carousel, sponsored or not, show their price alone. Coupons stay as Amazon shows them. No Sale's icon in the toolbar opens its switch
 and shows how many pages it changed. After `git pull`, run `npm run build` again and press the
 reload arrow on No Sale's card in `chrome://extensions`.
 
 It runs on `www.amazon.com` only, keeps three numbers and the switch in Chrome's own storage, and
 sends nothing anywhere.
+
+## Icons and store images
+
+`src/icons/icon.svg` (and `icon-small.svg` for the 16-pixel toolbar icon) is the source of the
+icons; `node tools/make-icons.ts` draws the PNGs the manifest names. After `npm run build`,
+`node tools/make-store-images.ts` draws the store's screenshots and tiles into `store/images/`
+from the real extension, on the made-up pages `store/demo-product.html` and
+`store/demo-search.html`, so no image shows a real product or Amazon's look.
 
 ## Quick start
 

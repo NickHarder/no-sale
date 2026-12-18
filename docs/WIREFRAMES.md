@@ -4,7 +4,7 @@ title: "No Sale: the screens a shopper sees"
 description: The three screens No Sale touches, an Amazon product page and an Amazon search page as it leaves them and its toolbar popup, drawn low-fidelity in text with their elements, their states, the flow between them and the UX rules the build keeps.
 tags: [product, design]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T17:39:30Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:09:20Z }
 sources:
   - id: users
     resource: /USERS.md
@@ -275,53 +275,57 @@ The drawing shows the popup switched on, left, and switched off, right.
                        [1] ( icon )                            [1] ( icon )
 +----------------------------------+    +----------------------------------+
 | [2] No Sale                      |    | [2] No Sale                      |
-|     Hides the "was" price and    |    |     Hides the "was" price and    |
-|     the savings.                 |    |     the savings.                 |
+|     Amazon prices, without the   |    |     Amazon prices, without the   |
+|     discount.                    |    |     discount.                    |
 +----------------------------------+    +----------------------------------+
-| [3] On                [ on  ]    |    | [3] Off               [ off ]    |
+| [3] Hide discounts    [ On  ]    |    | [3] Hide discounts    [ Off ]    |
 |                                  |    | [4] Off for 2 days, 3 hours.     |
-| [5] Where:                       |    | [5] Where:                       |
-|     (o) Every shop               |    |     (o) Every shop               |
-|     ( ) Amazon alone             |    |     ( ) Amazon alone             |
 +----------------------------------+    +----------------------------------+
 | [6] 37 pages changed             |    | [6] 37 pages changed             |
 +----------------------------------+    +----------------------------------+
-| [7] Reload the page to see the   |    | [7] Reload the page to see the   |
-|     change.                      |    |     change.                      |
+| [7] Discounts are hidden on      |    | [7] Discounts are showing on     |
+|     Amazon again.                |    |     Amazon now.                  |
++----------------------------------+    +----------------------------------+
+| [8] Privacy  How it works  Report |    | [8] Privacy  How it works  Report |
 +----------------------------------+    +----------------------------------+
 ```
 
-- [1] No Sale's icon in Chrome's toolbar, which the popup opens from: the same icon on and off
-  (guess).
-- [2] The name, "No Sale", and one line on what it does: "Hides the "was" price and the savings."
+- [1] No Sale's icon in Chrome's toolbar, which the popup opens from: the same icon on and off,
+  a white price tag with its percent-off struck out, on the family's terracotta rounded square
+  (`src/icons/`).
+- [2] The name, "No Sale", and one line on what it does: "Amazon prices, without the discount."
   (guess). No Amazon mark ([CMP-02](/audit/compliance.md)).
-- [3] The switch, "On" or "Off" in words, read from and written to `chrome.storage.local`, never
+- [3] The switch, labelled "Hide discounts", "On" or "Off" in words, read from and written to `chrome.storage.local`, never
   the page's own storage ([SEC-04](/audit/security.md)). Acted on, it turns No Sale off or on
-  where [5] says, from the next page load (UC-04).
+  where [5] says, at once on open Amazon tabs as well as from the next page load (UC-04); while
+  off, the toolbar icon carries an "off" badge.
 - [4] How long No Sale has been off, shown only while it is off: "Off for 2 days, 3 hours.",
   counted from the time the switch was turned off, which is kept with the switch (UC-04). It is
   the only reminder: the popup never speaks first.
 - [5] Where the switch applies: every shop, or Amazon alone, as the plan and UC-04 say. No Sale
-  works on Amazon alone today, so the two do the same until a second shop is added; the draft
-  shows the choice now (guess).
+  works on Amazon alone today, so the two do the same until a second shop is added; the choice
+  is kept in the setting but hidden from the popup until a second shop makes it mean something
+  (guess).
 - [6] How many pages No Sale has changed, the count kept in `chrome.storage.local`: one number,
-  with no list of which pages, no money and no trend (UC-04). From phase 4, the plan's signal needs
-  the searches and the product pages opened from them; the draft adds them here as two more plain
-  numbers (guess).
-- [7] After the switch or [5] is changed, and only then: "Reload the page to see the change."
-  (guess). No reload button: see "Considered and cut".
+  with no list of which pages, no money and no trend (UC-04). Phase 4's search counts are kept
+  for the signal but no longer shown: the owner's "do it all" of 2026-12-17 took them off the
+  popup, and [5]'s hidden markup with them.
+- [7] After the switch is changed, and only then, what changed: "Discounts are showing on Amazon
+  now." or "Discounts are hidden on Amazon again." (guess). Open tabs follow the switch, so no
+  reload is asked for.
+- [8] Links to the privacy page, to the welcome page, which opens on install, and to "Report a problem" on the public support page (plot-armor-site), since this repository is private.
 
 **Empty:** the first time it opens, nothing has been changed yet: the switch is on, and [6] reads
-"No pages changed yet. No Sale works on amazon.com." (guess).
+"No pages changed yet." (guess).
 
 **Loading:** nothing to fetch. The popup reads the switch and the count from
 `chrome.storage.local` as it opens and draws them in its first frame; until the read answers,
 [3] and [6] are drawn empty, never in a guessed position (guess).
 
-**Error:** the setting cannot be read: [3] is drawn disabled and the popup says "Couldn't read No
-Sale's setting. Pages are changed as before. Close this and open it again." The switch cannot be
-written: it goes back where it was, and the popup says "Couldn't change the switch. No Sale is
-still on. Try again." (or "still off"). The count cannot be read: [6] says "Count not available."
+**Error:** the setting cannot be read: [3] is drawn disabled and the popup says "Couldn't read the
+setting, so pages are still changed. Reopen to retry." The switch cannot be written: it goes back
+where it was, and the popup says "Couldn't save. Still on. Try again." (or "Still off"). The count
+cannot be read: [6] says "Count unavailable."
 (guess, each; what a page does when the switch cannot be read is the architecture's to confirm).
 
 **Refused:** AP-01 finds no setting that shows the saving, on hover or anywhere: the only way to
@@ -463,8 +467,8 @@ case: the drawings decide only what is on a screen and where.
 | # | The call | Where | The draft's recommendation |
 |---|---|---|---|
 | 1 | The product page is one screen for UC-01 and UC-02, not two | SC-01 | One screen: the same page under the same rules, each element with its phase |
-| 2 | The coupon line | SC-01 [6], SC-02 [9] | Left as Amazon shows it until phase 3's saved coupon page shows how its line is built, as the users' open item 4 recommends. The plan's phase 3 lists coupon savings as framing to hide, so keeping the coupon changes the plan, which the architecture's deviation register would record |
-| 3 | A sponsored card's framing | SC-02 [8] | Drawn as the plan's phase 4 test has it, left as Amazon sent it. Recommended, as the users' open item 5: hide the framing on every card and keep the "Sponsored" label, a change to the plan's test that the deviation register would record |
+| 2 | The coupon line | SC-01 [6], SC-02 [9] | Left as Amazon shows it until phase 3's saved coupon page shows how its line is built, as the users' open item 4 recommends. The plan's phase 3 lists coupon savings as framing to hide, so keeping the coupon changes the plan, which the architecture's deviation register would record. Decided on 2026-12-13: "keep coupons visible" (DV-06) |
+| 3 | A sponsored card's framing | SC-02 [8] | Drawn as the plan's phase 4 test has it, left as Amazon sent it. Recommended, as the users' open item 5: hide the framing on every card and keep the "Sponsored" label, a change to the plan's test that the deviation register would record. Decided on 2026-12-13: "hide sponsored savings too" (DV-09) |
 | 4 | Which badges are sale framing | SC-01 [4], SC-02 [6] | Hidden: "Limited time deal", "Deal of the Day", "Holiday deal", "Deal selling fast". Kept: "Amazon's Choice", "Overall Pick", "#1 Best Seller". The plan's phase 3 makes this your creative call |
 | 5 | A badge told apart only by its text is held hidden until the script has read it | UX rules, what No Sale does to a page | Held hidden, so a deal badge never flashes; the cost is a badge that is not a sale missing when the script fails. The architecture decides how |
 | 6 | The carousel cards of a product page in phase 1 | SC-01 [12] | As the audit says: their struck-through prices go in phase 1, their "List:" labels and deal badges in phase 4. The other way is to hide the whole row in phase 1 |

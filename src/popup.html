@@ -5,26 +5,55 @@
     <meta name="color-scheme" content="light dark" />
     <title>No Sale</title>
     <style>
+      /* The extension family's tokens: cream and ink, No Sale's terracotta, peach on the dark ground. */
+      :root {
+        --ground: #f5f1e8;
+        --ink: #1f2430;
+        --muted: #6b6f7b;
+        --hairline: #e4ded1;
+        --accent: #a33b27;
+        --on-accent: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ground: #141a28;
+          --ink: #f5f1e8;
+          --muted: #a9adb8;
+          --hairline: #2a3142;
+          --accent: #f2b8a0;
+          --on-accent: #141a28;
+        }
+      }
       body {
-        font: 15px/1.4 system-ui, sans-serif;
+        font: 14px/1.45 system-ui, sans-serif;
         margin: 0;
         width: 18rem;
-        color: CanvasText;
-        background: Canvas;
+        color: var(--ink);
+        background: var(--ground);
       }
       section {
         padding: 0.75rem 1rem;
-        border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
       }
-      section:last-of-type {
-        border-bottom: 0;
+      section + section {
+        border-top: 1px solid var(--hairline);
+      }
+      /* The live region stays in the page, empty and drawn as nothing, until it has something to say. */
+      section:has(> [role="status"]:empty) {
+        padding: 0;
+        border-top: 0;
       }
       h1 {
-        font-size: 1.1rem;
-        margin: 0 0 0.25rem;
+        font-size: 1.05rem;
+        margin: 0 0 0.15rem;
       }
       p {
         margin: 0.25rem 0;
+      }
+      .tagline,
+      #count,
+      #off-for,
+      [role="status"] {
+        color: var(--muted);
       }
       .switch-row {
         display: flex;
@@ -37,27 +66,32 @@
         min-width: 4rem;
         padding: 0.3rem 0.75rem;
         border-radius: 1rem;
-        border: 1px solid CanvasText;
-        background: Canvas;
-        color: CanvasText;
+        border: 1px solid var(--accent);
+        background: transparent;
+        color: var(--accent);
         cursor: pointer;
       }
       button[role="switch"][aria-checked="true"] {
-        background: CanvasText;
-        color: Canvas;
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      button[role="switch"]:disabled {
+        opacity: 0.4;
+        cursor: default;
       }
       button[role="switch"]:focus-visible,
-      input:focus-visible {
-        outline: 3px solid Highlight;
+      a:focus-visible {
+        outline: 3px solid var(--ink);
         outline-offset: 2px;
       }
-      fieldset {
-        border: 0;
-        margin: 0.5rem 0 0;
-        padding: 0;
+      footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 1rem 0.75rem;
+        font-size: 0.85rem;
       }
-      legend {
-        padding: 0;
+      a {
+        color: var(--muted);
       }
       [hidden] {
         display: none;
@@ -67,28 +101,27 @@
   <body>
     <section>
       <h1>No Sale</h1>
-      <p>Hides the "was" price and the savings.</p>
+      <p class="tagline">Amazon prices, without the discount.</p>
     </section>
     <section>
       <div class="switch-row">
-        <span id="switch-label">On</span>
-        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">on</button>
+        <span id="switch-label">Hide discounts</span>
+        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">On</button>
       </div>
       <p id="off-for" hidden></p>
-      <fieldset id="scope">
-        <legend>Where:</legend>
-        <label><input type="radio" name="scope" value="every-shop" checked /> Every shop</label><br />
-        <label><input type="radio" name="scope" value="amazon-alone" /> Amazon alone</label>
-      </fieldset>
       <p id="error" role="alert" hidden></p>
     </section>
     <section>
       <p id="count"></p>
-      <p id="search-counts" hidden></p>
     </section>
-    <section id="reload-hint" hidden>
-      <p>Reload the page to see the change.</p>
+    <section>
+      <p id="switch-said" role="status"></p>
     </section>
+    <footer>
+      <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+      <a href="welcome.html" target="_blank" rel="noopener">How it works</a>
+      <a href="https://nickharder.github.io/plot-armor-site/support.html#no-sale" target="_blank" rel="noopener">Report a problem</a>
+    </footer>
     <script src="popup.js"></script>
   </body>
 </html>

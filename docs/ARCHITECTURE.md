@@ -4,7 +4,7 @@ title: "No Sale: the architecture"
 description: How No Sale hides Amazon's sale framing with a stylesheet the manifest lists, written from one module of rules, counts the pages it changed in Chrome's own storage, and proves both in Chromium, tracer bullet first.
 tags: [architecture]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T22:25:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T20:02:42Z }
 sources:
   - id: plan
     resource: /PLAN.md
@@ -118,9 +118,9 @@ alone, so every selector is scoped to the product page's own blocks.
 
 The tracer bullet is phase 1: an Amazon product page with a sale shows the price paid and nothing
 beside it from the first paint, proven by `make gate`. Then phase 2's popup and switch, phase 3's
-narrow watcher, phase 4's search cards, one vertical slice at a time. Coupons, sponsored cards, the
-badge list and the popup's words stay the owner's to decide; the approved plan stands until they
-do.
+narrow watcher, phase 4's search cards, one vertical slice at a time. The owner decided coupons
+and sponsored cards on 2026-12-13 (DV-06, DV-09); the badge list and the popup's words stay the
+owner's to decide.
 
 ## Decisions
 
@@ -313,7 +313,7 @@ that attribute only when it reads the switch as off; a switch it cannot read lea
 changed.
 **Evidence:** the manifest's css is applied before any DOM exists, so before any script of No
 Sale's can run (ARCH-04): a condition on it must be one the page carries; the wireframes' error
-line on SC-03: "Couldn't read No Sale's setting. Pages are changed as before."; their UX rule:
+line on SC-03: "Couldn't read the setting, so pages are still changed. Reopen to retry."; their UX rule:
 nothing shown and then taken away.[^wireframes]
 **Alternative considered:** registering and unregistering the content script and its stylesheet
 from the popup with `chrome.scripting.registerContentScripts`.
@@ -330,13 +330,13 @@ a moment after the first paint, which is what the shopper asked for.
 
 | Component | File | What it does | Phase |
 |---|---|---|---|
-| The manifest | `src/manifest.json`, written to `dist/manifest.json` with the version from `package.json` | Manifest V3; `permissions: ["storage"]`; one content script entry: `matches: ["https://www.amazon.com/*"]`, `css: ["sale-framing.css"]`, `js: ["content-script.js"]`, `run_at: "document_idle"`; no `host_permissions`, no `background` | 1; `action` in 2 |
-| The rules | `src/sale-framing-rules.ts` | Every selector, each scoped to the product page's blocks (`#corePriceDisplay_desktop_feature_div`, `#twister`, the `sims-simsContainer_feature_div_*` carousels); the stylesheet's text; the list the content script asks | 1; widened in 2, 3 |
+| The manifest | `src/manifest.json`, written to `dist/manifest.json` with the version from `package.json` | Manifest V3; `permissions: ["storage"]`; one content script entry: `matches: ["https://www.amazon.com/*"]`, `css: ["sale-framing.css"]`, `js: ["content-script.js"]`, `run_at: "document_idle"`, `document_start` from 2 (the switch); no `host_permissions`, no `background` | 1; `action` in 2 |
+| The rules | `src/sale-framing-rules.ts` | Every selector, each scoped to the blocks of the page kind it is for (`#corePriceDisplay_desktop_feature_div`, `#twister`, every carousel of a product page `[id^='sims-']`, sponsored or not, and a search page's results list `.s-main-slot`); the stylesheet's text; the list the content script asks, each rule marked for whether a match counts the page (`countsThePage`: the carousels' rules do not, NS-01). Selectors avoid `:has(+ a > b)` and chains inside `:has()`, which happy-dom, the unit tests' DOM, reads more loosely than Chromium; a test fails any rule that hides text other than framing | 1; widened in 2, 3, 4, and for sponsored savings (DV-09) |
 | The stylesheet | `dist/sale-framing.css` | Written by the build; applied by Chrome before the DOM exists | 1 |
-| The content script | `src/content-script.ts`, bundled to `dist/content-script.js` | Asks each rule's selector in turn whether it matches, so a selector Chrome cannot read costs only its own answer; on a match, adds one to the count | 1; the switch in 2, the watcher in 3 |
+| The content script | `src/content-script.ts`, bundled to `dist/content-script.js` | Asks each rule's selector in turn whether it matches, so a selector Chrome cannot read costs only its own answer; on a match of a rule of the page's own sale, adds one to the count (the carousels' rules are not asked) | 1; the switch in 2, the watcher in 3 |
 | The build | `tools/build-extension.ts` | Writes `dist/`; rolldown bundles each entry | 1; the popup's entry in 2 |
 | The popup | `src/popup.html`, `src/popup.ts`, `src/settings.ts` | SC-03 | 2 |
-| The card rules | `src/listing-cards.ts` | The search cards' selectors, joined into the same stylesheet | 4 |
+| The card rules | `src/sale-framing-rules.ts`, beside the product page's (the plan's `src/listing-cards.ts` was not needed) | The search cards' selectors, in the same list and so the same stylesheet | 4 |
 | The store package | `store/`, a packaging step in CI | The listing, the privacy policy, the zip of `dist/` | 5 |
 
 ### Capabilities
@@ -464,15 +464,15 @@ no eval harness.[^plan] Each category below is a group of such cases.
 | Id | Category | Run by | Phase | Fails when |
 |---|---|---|---|---|
 | EV-01 | The price paid untouched | vitest; Playwright | 1 | A rule matches `.priceToPay`, an element that holds it, or one inside it; in Chromium, `.priceToPay` is not visible, or its text differs from the saved page's |
-| EV-02 | The framing hidden in every copy | vitest; Playwright | 1 | A `.basisPrice`, `.savingsPercentage` or struck-through price under the product page's blocks is matched by no rule, or is visible after load, the hidden "Used" row and the size and colour choices included; the stylesheet the build writes lacks a rule for a selector of the module. Recommended: the price block's accessible text (Playwright's `ariaSnapshot`) still says "List Price" or "Typical price" |
-| EV-03 | Fail open | vitest; Playwright | 1 | Any rule matches on the page with no sale, or inside a price block whose `.priceToPay` the test removed in memory; in Chromium, the page with no sale shows less than Amazon sent |
+| EV-02 | The framing hidden in every copy | vitest; Playwright | 1 | A `.basisPrice`, the "ⓘ" beside it (`.basisPriceLegalMessage`), its screen reader's copy (`.apex-basisprice-offscreen-label`), a `.savingsPercentage` or a struck-through price under the product page's blocks, a card's screen-reader copy of its "List:" price, or the space left after a carousel's "-30%", or a carousel card's struck-through price, its label, its share saved or its deal badge, sponsored or not (DV-09), is matched by no rule, or is visible after load, the hidden "Used" row and the size and colour choices included; the stylesheet the build writes lacks a rule for a selector of the module; for the wireframes' accessibility floor (DV-10), a link the rules emptied is left for Tab, in happy-dom or in Chromium, or a rule hides text that is not framing. Recommended: the price block's accessible text (Playwright's `ariaSnapshot`) still says "List Price" or "Typical price" |
+| EV-03 | Fail open | vitest; Playwright | 1 | Any rule matches in the product's own part (`#ppd`) of the page with no sale, or anywhere outside its carousels, whose savings of other products are hidden as on every page (DV-09), or inside a price block whose `.priceToPay` the test removed in memory; in Chromium, the product's part of the page with no sale shows less than Amazon sent |
 | EV-04 | Not at the first paint | Playwright | 1 | A framing element is visible when the parser inserts it, or at the first frame |
-| EV-05 | The count | Playwright | 1 | The count is not one after the sale page on a fresh profile, or moves on the page with no sale |
+| EV-05 | The count | Playwright | 1 | The count is not one after the sale page on a fresh profile, or moves on the page with no sale, whatever its carousels show (NS-01) |
 | EV-06 | Nothing personal in a saved page | vitest | 1 | A page under `tests/pages/` holds Amazon's greeting with anything but "Hello, sign in", or a delivery line |
 | EV-07 | Nothing leaves the browser | vitest | 1 | `src/` names `localStorage`, `fetch`, `XMLHttpRequest`, `WebSocket` or `sendBeacon`; the manifest asks for more than `storage`, has a `host_permissions` key, or `matches` other than `https://www.amazon.com/*`; `package.json` has a `dependencies` entry |
 | EV-08 | The switch | Playwright; vitest | 2 | With the switch off, a saved sale page does not come out as it went in; turned back on, the next page is not changed; the count the popup shows is not the count stored |
-| EV-09 | Badges, timers and redraws | vitest; Playwright | 3 | A deal badge, countdown, "% claimed" bar or coupon saving the plan hides is left; a badge that is not a sale ("Overall Pick") is hidden; after a size or colour is picked, framing is back |
-| EV-10 | Search cards | vitest; Playwright | 4 | A card loses its price paid, or keeps its struck-through price, its label, its percentage or its deal badge; a card with no sale changes; a card loaded on scroll keeps its framing; a sponsored card is treated other than the owner decided |
+| EV-09 | Badges, timers and redraws | vitest; Playwright | 3 | A deal badge, countdown or "% claimed" bar the plan hides is left; a badge that is not a sale ("Overall Pick"), or a coupon or anything inside one, is hidden (DV-06); after a size or colour is picked, framing is back |
+| EV-10 | Search cards | vitest; Playwright | 4 | A card loses its price paid, or keeps its struck-through price, its label, its percentage or its deal badge; a card with no sale changes; a card loaded on scroll keeps its framing; a sponsored card, or a card of a sponsored carousel among the results, keeps its framing (DV-09) |
 | EV-11 | The package and its policy | vitest; CI | 5 | The package the store receives is not the one the gate tested; the privacy policy claims what the code does not do |
 
 The unit cases live in `tests/sale-framing-rules.test.ts` (EV-01, EV-02, EV-03),
@@ -550,10 +550,11 @@ included, and "No page may be slower to show than without the extension".[^users
 | DV-03 | The plan's phase 1 hides the price block's "was" price and savings; phase 4 hides "The struck-through prices ... on the cards of search results, carousels and 'Customers also bought'" | Every product page carries one to four struck-through prices under `#apex_price` in the size and colour choices ([ARCH-02](/audit/architecture.md)), and the product page's carousels carry their own, six in one carousel (ARCH-07); the audit's response: "Phase 1 hides every struck-through price on a product page; the labels left on cards are phase 4's" | Phase 1 hides every struck-through price under the product page's blocks: the price block's copies, the size and colour choices, the carousels. A carousel card's "List:" label and deal badge stay until phase 4 hides the row that holds both (the wireframes' open item 6) |
 | DV-04 | The plan's phase 4 files: "`manifest.json` (Amazon's search pages)" | A content script declared in the manifest needs no host permission beside `matches` (ARCH-06), and the audit's response names Amazon's pages once: "`matches` names Amazon's pages once" | From phase 1, `matches` names `https://www.amazon.com/*`, so phase 4 changes no permission and an update never asks the shopper again; every rule is scoped to the blocks of the page kind it is for, so a page no phase covers yet is matched by nothing |
 | DV-05 | The plan's phase 3 files: "`src/content-script.ts` (watches the price block for changes)" | The end-to-end case `a redraw after load` replaces the price blocks, the deal badge and the size choices after load, as Amazon does when a size or colour is picked, and no framing is visible when they are inserted again: the stylesheet applies to elements added later. No rule of phase 3 needs a page's text | No watcher: the stylesheet alone keeps a redrawn block clean, and the content script stays as phase 2 left it |
-| DV-06 | The plan's phase 3: hide "coupon savings ("Save 20% with coupon")" | A coupon changes the price the shopper pays once applied, and the plan's first invariant is that the price paid "is always shown, exactly as the shop shows it"; the users' and the wireframes' open items recommend keeping it | Coupons stay as Amazon shows them until the owner decides; the plan's phase 3 line waits on that call |
+| DV-06 | The plan's phase 3: hide "coupon savings ("Save 20% with coupon")" | A coupon changes the price the shopper pays once applied, and the plan's first invariant is that the price paid "is always shown, exactly as the shop shows it"; the users' and the wireframes' open items recommend keeping it | Coupons stay as Amazon shows them: the owner's call on 2026-12-13, "keep coupons visible". `tests/sale-framing-rules.test.ts` holds that no rule hides a coupon or anything inside one, on a product page and on a search page |
 | DV-07 | The plan's phase 3: "countdowns and "% claimed" bars" | On 2026-12-09, Amazon's deals page and six of its deals showed only a "Limited time deal" badge, with no visible countdown and no "% claimed" bar; the countdown's labels sit inside the badge, which the deal-badge rule hides whole | The deal-badge rule covers the countdown inside the badge; a "% claimed" bar gets its rule when a saved page shows one |
 | DV-08 | The architecture's guard: each price-block rule applies only to a block that holds `.priceToPay` | In all six product pages the audit saved, `.savingsPercentage` comes about 220 bytes before `.priceToPay` in the HTML, so the guarded rule matches only once both are parsed; the end-to-end first-paint check finds nothing visible at insertion, but a page served whole cannot show a network chunk that ends between the two | Kept: the guard protects the price paid, the stronger invariant; the gap is a known blind spot, seen only if a chunk boundary falls in those bytes |
-| DV-09 | The plan's phase 4 test: "a sponsored card and a card with no sale are left as they were" | Neither search the saver kept on 2026-12-09 held a sponsored card: Amazon served none to the signed-out build container, so how a sponsored card is marked today was not seen, and no rule could be tested against it | Every card is treated alike, as the wireframes recommend; a card with no sale is left as it was (EV-10). The owner decides; a sponsored card's rule waits for a saved page that shows one |
+| DV-09 | The plan's phase 4 test: "a sponsored card and a card with no sale are left as they were" | Neither search the saver kept on 2026-12-09 held a sponsored card. On 2026-12-13 it kept a product page with two sponsored carousels (`#sims-sponsoredProducts_feature_div_0`, `#sims-sponsoredProducts2_feature_div_0`) and a search page with a sponsored "featured" carousel inside the results list, outside every `s-search-result` card. The same pages showed that the similar-items carousels write their struck-through price as a plain `.a-text-strike` span and their share saved in a class with a hash in it (`_cDEzb_apex-savings-percent_nsC2Z`), which the phase 1 carousel rule did not match; and a carousel's deal badge is not Amazon's `.a-badge` but an id ending `_dealsXbadge-badge` (sponsored) or a hashed `savingsRioCompliantBadgeWrapper` class (similar items), seen live on 2026-12-13 and already in four saved pages | Sponsored savings are hidden like any other: the owner's call on 2026-12-13, "hide sponsored savings too". Every carousel of a product page (`[id^='sims-']`), sponsored or not, loses its struck-through prices, its "List:" rows, its shares saved and its deal badges; the search rules cover the whole results list (`.s-main-slot`), its sponsored carousels included; the "Sponsored" label stays, and a card with no sale is left as it was (EV-10). A call made for the owner, beyond their words and open for their word: the carousels' rules hide but do not count a page, so a product with no sale of its own is not counted for the savings of the products beside it (NS-01) |
+| DV-10 | The wireframes' accessibility floor: "A screen reader must not say the 'was' price either", the whole element hidden "its screen reader's copy with it" | The zero-context review of 2026-12-13 ([the review](/design-review/2026-12-13-zero-context.md)) heard the savings with No Sale on: Amazon writes a screen reader's copy beside each visible "was" price, not inside it (`.apex-basisprice-offscreen-label`, a card's `.a-offscreen` "List: $88.95"), and gives the price paid only inside one sentence, "$19.97 with 90 percent savings" (`#apex-pricetopay-accessibility-label` in the price block, the class `.apex-pricetopay-accessibility-label` in the size and colour choices), the price's own off-screen text being blank. Hiding a "-30%" or a "List:" row also left the link around it empty, a tab stop with no name | The copies beside a "was" price are hidden with it, and so are the links the rules empty; tests read both in happy-dom and in Chromium. The sentence that holds the price paid stays as Amazon sends it: CSS cannot shorten it, and hiding it would silence the price paid. Rewriting it from Amazon's own template is the owner's call, since it would change DV-01 |
 
 Anything the tracer bullet shows to be wrong here gets its row before phase 2 starts.
 
@@ -714,12 +715,10 @@ The questions the users and the wireframes left open stay open: the approved pla
 decide them, and a decision that changes the plan gets its row in the register. The rest are this
 draft's recommendations, each for your word on the review page.
 
-1. **Coupons, phase 3** (the users' item 4, the wireframes' item 2). The plan stands: phase 3 hides
-   coupon savings. Both documents recommend leaving a coupon as Amazon shows it until a saved
-   coupon page shows how its line is built.
-2. **Sponsored cards, phase 4** (the users' item 5, the wireframes' item 3). The plan stands: a
-   sponsored card is left as it was. Both recommend hiding the framing on every card and keeping
-   the "Sponsored" label.
+1. **Coupons, phase 3** (the users' item 4, the wireframes' item 2). Decided on 2026-12-13:
+   "keep coupons visible" (DV-06).
+2. **Sponsored cards, phase 4** (the users' item 5, the wireframes' item 3). Decided on 2026-12-13:
+   "hide sponsored savings too" (DV-09); the "Sponsored" label stays.
 3. **The badge list, phase 3** (the wireframes' item 4). The plan stands: your creative call.
    Recommended, for the build: prefer the badges Amazon's deals owner attribute names
    (`data-csa-c-owner="DealsX"`), which the stylesheet hides with no script; only a badge told by
@@ -742,9 +741,19 @@ draft's recommendations, each for your word on the review page.
 11. **The switch, phase 2:** the attribute the stylesheet reads, as decided above; phase 2
     confirms it.
 12. **What the count counts** (the wireframes' item 12). Confirmed: a page load on which at least
-    one rule matched; a page with no sale does not move it, and a reload does.
+    one rule of the page's own sale matched; a page with no sale does not move it, and a reload
+    does.
 13. **A page when the switch cannot be read** (the wireframes' item 13). Confirmed by the design:
     changed as before, since hiding is the stylesheet's default.
+14. **A page whose only framing is in its carousels** (DV-09, 2026-12-13). Its carousels' savings
+    are hidden, by your call, but the page is not counted: NS-01 counts sale pages decided on, and
+    the product on it has no sale. The other way counts it, and the north star then rises with
+    every carousel Amazon shows.
+15. **What a screen reader says of the price paid** (DV-10, 2026-12-13). Amazon's one sentence for it
+    reads "$19.97 with 90 percent savings". Recommended: the content script rewrites that label
+    alone from Amazon's own template, `{priceToPay}`, and leaves it as sent where the template is
+    missing; it changes DV-01, so it waits for your word. The rest of the review's calls are in
+    [the review](/design-review/2026-12-13-zero-context.md).
 
 The users' other open items (where you buy, P-03, an ad blocker's filter, the miss you accept,
 Amazon outside the US, interviews) change nothing here.
