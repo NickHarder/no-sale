@@ -2,7 +2,8 @@
  * Build the extension into `dist/`, the folder Chrome loads unpacked and the end-to-end test runs:
  *
  * - `manifest.json`, copied from `src/`;
- * - `sale-framing.css`, written from the rules of `src/sale-framing-rules.ts`;
+ * - a stylesheet for each shop, written from its rules (`src/shop-rules.ts`): `sale-framing.css` for
+ *   Amazon, `sale-framing-<shop>.css` for each of the others;
  * - `content-script.js`, the content script bundled into one classic script, since a content script
  *   declared in the manifest cannot import (the audit's ARCH-03);
  * - `popup.html`, copied, and `popup.js`, the toolbar popup's script, bundled the same way;
@@ -17,7 +18,9 @@ import { join } from "node:path";
 
 import { rolldown } from "rolldown";
 
-import { SALE_FRAMING_RULES, stylesheetText } from "../src/sale-framing-rules.ts";
+import { stylesheetText } from "../src/sale-framing-rules.ts";
+import { stylesheetFileName, stylesheetRulesForShop } from "../src/shop-rules.ts";
+import { SHOPS } from "../src/shops.ts";
 
 /** The repository's root, one folder above this tool. */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..");
@@ -43,10 +46,12 @@ async function main(): Promise<void> {
   rmSync(BUILT_EXTENSION_FOLDER, { recursive: true, force: true });
   mkdirSync(BUILT_EXTENSION_FOLDER, { recursive: true });
   copyFileSync(join(SOURCE_FOLDER, "manifest.json"), join(BUILT_EXTENSION_FOLDER, "manifest.json"));
-  writeFileSync(
-    join(BUILT_EXTENSION_FOLDER, "sale-framing.css"),
-    stylesheetText(SALE_FRAMING_RULES),
-  );
+  for (const shop of SHOPS) {
+    writeFileSync(
+      join(BUILT_EXTENSION_FOLDER, stylesheetFileName(shop)),
+      stylesheetText(stylesheetRulesForShop(shop)),
+    );
+  }
   await bundleScript("content-script.ts", "content-script.js");
   copyFileSync(join(SOURCE_FOLDER, "popup.html"), join(BUILT_EXTENSION_FOLDER, "popup.html"));
   await bundleScript("popup.ts", "popup.js");

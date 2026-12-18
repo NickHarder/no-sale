@@ -1,0 +1,214 @@
+/**
+ * Copies of the sale markup of the shops beside Amazon, as read from their own pages on 2026-12-18:
+ * a search card and a product page with a sale, for each of Walmart, Target, Best Buy, eBay and
+ * Etsy, trimmed to the price, the framing and the badges beside them. Each says, by id, what No
+ * Sale must hide and what it must keep. The unit tests read them in happy-dom
+ * (`other-shops.test.ts`), the end-to-end test in Chromium at each shop's address.
+ */
+import type { Shop } from "../src/shops.ts";
+import { SHOP_HOSTS } from "../src/shops.ts";
+
+/** One copy of a shop's markup: what must be hidden and what must stay, by id. */
+export interface ShopPageCopy {
+  readonly shop: Exclude<Shop, "amazon">;
+  readonly title: string;
+  readonly bodyHtml: string;
+  readonly hiddenIds: readonly string[];
+  readonly keptIds: readonly string[];
+}
+
+/** Every copy, two or three a shop. */
+export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
+  {
+    shop: "walmart",
+    title: "a search card with a reduced price and a Deal badge",
+    bodyHtml: `
+      <div data-test-id="gpt-product-flag-container"><div>
+        <span id="deal-badge" data-testid="badgeTagComponent"><span>Deal</span></span>
+      </div></div>
+      <div data-test-id="gpt-product-flag-container"><div>
+        <span id="best-seller" data-testid="badgeTagComponent"><span>Best seller</span></span>
+      </div></div>
+      <span class="ld_Ec" data-testid="unified-global-product-price-a11y-text">Price Now $79.98 Was $129.00</span>
+      <div aria-hidden="true" data-testid="unified-global-product-price">
+        <span class="flex flex-wrap" data-testid="ugpp-reduced-price">
+          <span id="paid-row" class="flex"><span id="now-word" class="f2 green fw7 mr1">Now</span><span class="f6">$</span><span id="paid" data-testid="ugpp-reduced-price-display">79</span><span>98</span></span>
+          <span id="was" class="strike" data-testid="ugpp-was-price"><span>$</span><span>129.00</span></span>
+        </span>
+      </div>
+      <span id="title" data-automation-id="product-title">Midea AutoSense 7 Qt. Air Fryer</span>
+      <div><span id="delivery" data-testid="badgeTagComponent"><span>Delivery as soon as tomorrow</span></span></div>`,
+    hiddenIds: ["deal-badge", "now-word", "was"],
+    keptIds: ["best-seller", "paid-row", "paid", "title", "delivery"],
+  },
+  {
+    shop: "walmart",
+    title: "a sponsored card with Rollback, a struck price and You save",
+    bodyHtml: `
+      <div><span id="rollback" data-testid="badgeTagComponent"><span><i class="ld ld-Rollback" aria-hidden="true"></i><span><span>Rollback</span></span></span></span></div>
+      <div data-automation-id="product-price" data-test-id="gpt-global-product-price">
+        <div data-test-id="gpt-price-flex-container">
+          <div id="paid" aria-hidden="true" data-test-id="gpt-main-price-display"><span id="now-word" class="f2 mr1">Now</span><span class="f6">$</span><span class="f2">59</span><span class="f6">00</span></div>
+          <span class="ld_Ec">current price Now $59.00, Was $69.00</span>
+          <div id="was" data-test-id="gpt-was-price-container"><span class="strike f6" aria-hidden="true" data-test-id="gpt-was-price-value">$69.00</span></div>
+          <span class="ld_Ec">You save $10.00</span>
+          <div id="you-save" aria-hidden="true" data-test-id="gpt-dollar-saving-container"><span data-test-id="gpt-savings-badge"><span data-test-id="gpt-you-save-label">You save</span><span data-test-id="gpt-savings-amount">$10.00</span></span></div>
+        </div>
+      </div>`,
+    hiddenIds: ["rollback", "now-word", "was", "you-save"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "walmart",
+    title: "a product page on Rollback, with its colour choices",
+    bodyHtml: `
+      <section data-dca-ctx="itemPageBadgeModule"><div data-testid="ItemPageBadgeModule2">
+        <span id="rollback" data-testid="badgeTagComponent"><span><i class="ld ld-Rollback" aria-hidden="true"></i><span><span>Rollback</span></span></span></span>
+        <span id="bought" data-testid="badgeTagComponent"><span>100+ bought since yesterday</span></span>
+        <span id="overall-pick" data-testid="badgeTagComponent"><span><span>Overall pick</span><button aria-label="Information"></button></span></span>
+      </div></section>
+      <section data-dca-ctx="pricingInformation"><div>
+        <span class="ld_Ec">Current price is </span>
+        <span id="price-wrap" data-testid="price-wrap"><span hidden itemprop="priceCurrency">USD</span><span><span id="paid" itemprop="price" data-seo-id="hero-price">Now $134.00</span></span></span>
+        <span id="you-save-spoken" class="ld_Ec"><div>You save $15.00</div></span>
+        <div id="was-row"><span class="ld_Ec">was $149.00</span><span aria-hidden="true" data-seo-id="strike-through-price" class="strike">$149.00</span><button aria-label="learn more about strikethrough prices"></button></div>
+        <div id="you-save" aria-hidden="true" data-testid="dollar-saving"><span>You save</span><span>$15.00</span></div>
+      </div></section>
+      <div><div><span id="choice-paid" data-testid="variant-tile-price-text-Red" class="green" aria-hidden="true">$134.00</span><span id="choice-was" class="strike" aria-hidden="true">$149.00</span></div></div>`,
+    hiddenIds: ["rollback", "you-save-spoken", "was-row", "you-save", "choice-was"],
+    keptIds: ["bought", "overall-pick", "price-wrap", "paid", "choice-paid"],
+  },
+  {
+    shop: "target",
+    title: "a search card with reg, Sale and a Bestseller marker",
+    bodyHtml: `
+      <div data-test="container-cdui-item-wrapper"><div id="bestseller" data-test="cdui-marker-v2">Bestseller</div></div>
+      <div data-test="container-cdui-item-wrapper">
+        <div id="price-line" data-test="text-quill"><span id="paid" data-test="text-quill-insert-0">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
+        <div id="sale-line" data-test="text-quill"><span data-test="text-quill-insert-0">Sale</span></div>
+      </div>
+      <div><div id="plain-line" data-test="text-quill"><span id="plain-paid" data-test="text-quill-insert-0">$24.99</span></div></div>`,
+    hiddenIds: ["reg", "was", "sale-line"],
+    keptIds: ["bestseller", "price-line", "paid", "plain-line", "plain-paid"],
+  },
+  {
+    shop: "target",
+    title: "a product page with reg, Sale and save (43% off)",
+    bodyHtml: `
+      <div data-test="@web/Price/PriceFull"><div>
+        <span class="h-text-red"><span id="paid" data-test="product-price">$39.99</span></span>
+        <span id="reg" data-test="product-regular-price"> reg <span class="h-text-line-through">$69.99</span></span>
+        <div><span id="offer" data-test="product-offer-type">Sale&nbsp;</span><span id="savings" data-test="product-savings-amount">save $30.00 (43% off)</span></div>
+      </div></div>`,
+    hiddenIds: ["reg", "offer", "savings"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "target",
+    title: "the newer product page, with a $30 off marker",
+    bodyHtml: `
+      <div data-test="price-cdui"><div data-test="price-cdui-row">
+        <div data-test="text-quill"><span id="paid" data-test="text-quill-insert-0">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
+        <div id="money-off" data-test="cdui-marker"><div data-test="text-quill"><span data-test="text-quill-insert-0">$30 off</span></div></div>
+      </div></div>
+      <div id="highly-rated" data-test="cdui-marker">Highly rated</div>`,
+    hiddenIds: ["reg", "was", "money-off"],
+    keptIds: ["paid", "highly-rated"],
+  },
+  {
+    shop: "bestbuy",
+    title: "a card with a struck price and a Trending Deal badge",
+    bodyHtml: `
+      <div><button id="deal-badge" data-testid="badge-container"><div data-testid="button"><span data-testid="button-label">Trending Deal</span></div></button></div>
+      <div><button id="best-selling" data-testid="badge-container"><div data-testid="button"><span data-testid="button-label">Best Selling</span></div></button></div>
+      <div id="paid" data-testid="price-block-customer-price"><span>$129.99</span><span aria-hidden="true">$</span><span aria-hidden="true">129</span><span aria-hidden="true">99</span></div>
+      <div id="savings" data-testid="price-block-savings"><div data-testid="price-block-regular-price"><div data-testid="price-block-regular-price-message-text" role="text"><span class="sr-only">The price was </span><span><span>$169.99</span></span></div></div></div>`,
+    hiddenIds: ["deal-badge", "savings"],
+    keptIds: ["best-selling", "paid"],
+  },
+  {
+    shop: "bestbuy",
+    title: "a product page with Save $40 and a comparable value",
+    bodyHtml: `
+      <div id="paid" data-testid="price-block-customer-price"><span>$129.99</span><span aria-hidden="true">$129.99</span></div>
+      <div id="savings" data-testid="price-block-savings"><div data-testid="price-block-total-savings"><span data-testid="price-block-total-savings-text">Save $40</span></div><div data-testid="price-block-regular-price"><div role="text"><span class="sr-only">The comparable value is </span><span><span aria-hidden="true">Comp. Value: </span><span>$169.99</span></span></div></div></div>`,
+    hiddenIds: ["savings"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "ebay",
+    title: "search cards with a previous price, 10% off, NEW LOW PRICE and a volume offer",
+    bodyHtml: `
+      <div class="su-card-container__header"><span id="share-off" class="signal signal--time-sensitive">10% off</span></div>
+      <div class="su-card-container__header"><span id="new-low" class="signal signal--trustworthy">NEW LOW PRICE</span></div>
+      <div class="su-item-card__price-container">
+        <span id="paid" class="su-styled-text primary bold medium su-item-card__price">$94.14</span>
+        <div class="su-item-card__price-accessories"><div id="previous" class="su-item-card__price-accessory"><span class="su-styled-text secondary strikethrough default" aria-label="Previous Price $104.60">$104.60</span></div></div>
+      </div>
+      <span id="volume-offer" class="su-styled-text">Save up to 15% when you buy more</span>`,
+    hiddenIds: ["share-off", "new-low", "previous"],
+    keptIds: ["paid", "volume-offer"],
+  },
+  {
+    shop: "ebay",
+    title: "a listing with Was and Save (10% off)",
+    bodyHtml: `
+      <div data-testid="x-price-section"><div data-testid="x-bin-price"><div>
+        <div id="paid" data-testid="x-price-primary"><span data-testid="ux-textual-display"><span class="ux-textspans">US $94.14/ea</span></span></div>
+        <div data-testid="x-additional-info">
+          <div id="was" class="x-additional-info__item--0"><span data-testid="ux-textual-display"><span class="ux-textspans">Was </span><span class="ux-textspans ux-textspans--STRIKETHROUGH">US $104.60</span></span><span data-testid="ux-bubble-help"><button aria-label="What does this price mean?"></button></span></div>
+          <div id="save" class="x-additional-info__item--1"><span class="ux-textspans ux-textspans--SECONDARY">Save US $10.46 (10% off)</span></div>
+        </div>
+      </div></div></div>`,
+    hiddenIds: ["was", "save"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "etsy",
+    title: "search cards with an original price, with and without a share off",
+    bodyHtml: `
+      <div class="n-listing-card__price lc-price">
+        <p id="paid" class="wt-text-slime lc-price"><span class="wt-screen-reader-only"> Sale Price $80.99 </span><span aria-hidden="true">$80.99</span></p>
+        <p id="original" class="wt-text-caption search-collage-promotion-price"><s class="wt-text-strikethrough" aria-hidden="true">$89.99</s><span class="wt-screen-reader-only"> Original Price $89.99 </span></p>
+      </div>
+      <div class="n-listing-card__price lc-price">
+        <p id="paid-two" class="lc-price"><span>$83.99</span></p>
+        <p id="original-and-share" class="wt-text-caption search-collage-promotion-price search-collage-original-price"><s class="wt-text-strikethrough" aria-hidden="true">$104.99</s><span class="wt-screen-reader-only"> Original Price $104.99 </span><span><span>(20% off)</span></span></p>
+      </div>`,
+    hiddenIds: ["original", "original-and-share"],
+    keptIds: ["paid", "paid-two"],
+  },
+  {
+    shop: "etsy",
+    title: "a listing with an original price and 50% off",
+    bodyHtml: `
+      <div id="listing-page-cart">
+        <h1 id="title">Winter Soy Candles</h1>
+        <div data-selector="price-only" data-buy-box-region="price">
+          <p id="paid" class="wt-text-title-larger"><span class="wt-screen-reader-only">Price:</span>$10.95+</p>
+          <p id="original" class="wt-text-caption"><span class="wt-screen-reader-only">Original Price:</span><span class="wt-text-strikethrough">$21.90+</span></p>
+        </div>
+        <div><div><p id="share-off" class="wt-text-title-small wt-sem-text-monetary-value">50% off · Limited time sale</p></div></div>
+      </div>`,
+    hiddenIds: ["original", "share-off"],
+    keptIds: ["title", "paid"],
+  },
+];
+
+/**
+ * The address a copy is served at in the end-to-end test: on its shop's host, so the manifest's
+ * content script for that shop runs on it.
+ *
+ * @param copyIndex - The copy's place in `SHOP_PAGE_COPIES`.
+ * @returns The address.
+ */
+export function shopPageCopyAddress(copyIndex: number): string {
+  const copy = SHOP_PAGE_COPIES[copyIndex];
+  if (copy === undefined) {
+    throw new RangeError(
+      `There is no shop page copy ${copyIndex}: there are ${SHOP_PAGE_COPIES.length}.`,
+    );
+  }
+  const address = `https://${SHOP_HOSTS[copy.shop]}/no-sale-test-copy/${copyIndex}`;
+  return address;
+}

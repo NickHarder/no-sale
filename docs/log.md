@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-18
+* **Update**: the owner asked for "more sites ... other marketplaces besides just Amazon". No Sale now also runs on Walmart, Target, Best Buy, eBay and Etsy, each with rules read from its own search and product pages that day and held against copies of that markup in happy-dom and in Chromium ([DV-11](/ARCHITECTURE.md)). The popup, welcome and privacy pages, the manifest's description and the store images name the six shops; the manifest's version is 0.2.0.
+
 ## 2026-12-17
 * **Update**: "Report a problem" in the popup and on the welcome page opens the public support page on plot-armor-site, since this repository is private (the owner's "fix it if it needs fixing", 2026-12-17). The store images are drawn again from the new popup, in Inter as the brand guide asks, and gain two screenshots for five: the popup switched off, and the privacy promise.
 * **Update**: the owner asked to "do it all" from the extensions review: the popup loses the search counts and the hidden scope choice; the switch now applies to open Amazon tabs at once (the content script follows it), so the live region says what changed instead of asking for a reload; a service worker shows an "off" badge while off and opens a new welcome page on install; a privacy page; the popup and pages take the family's cream, ink and terracotta, with peach on the dark ground; the manifest's description follows the brand guide's voice ("Nothing leaves your browser."); and the rules reach two more places, Amazon's "Your browsing history" carousel (`#rhf`) and the category grids (`#dossier-asin-grid`), each through the existing guarded rules. Kindle and audiobook pages wait for saved pages. This branch includes the open pull requests 7, 8 and 9.
