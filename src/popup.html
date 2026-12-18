@@ -9,10 +9,11 @@
       :root {
         --ground: #f5f1e8;
         --ink: #1f2430;
-        --muted: #6b6f7b;
+        --muted: #666a76;
         --hairline: #e4ded1;
         --accent: #a33b27;
         --on-accent: #ffffff;
+        color-scheme: light dark;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -25,14 +26,25 @@
         }
       }
       body {
-        font: 14px/1.45 system-ui, sans-serif;
+        font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
         margin: 0;
-        width: 18rem;
+        width: 320px;
         color: var(--ink);
         background: var(--ground);
       }
       section {
-        padding: 0.75rem 1rem;
+        padding: 12px 16px;
+      }
+      /* The family's header: the icon and the name, over a hairline. */
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .brand img {
+        display: block;
       }
       section + section {
         border-top: 1px solid var(--hairline);
@@ -43,13 +55,13 @@
         border-top: 0;
       }
       h1 {
-        font-size: 1.05rem;
-        margin: 0 0 0.15rem;
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
       }
       p {
         margin: 0.25rem 0;
       }
-      .tagline,
       #count,
       #off-for,
       [role="status"] {
@@ -84,11 +96,14 @@
         outline: 3px solid var(--ink);
         outline-offset: 2px;
       }
+      /* The family's foot: quiet links over a hairline, the same order in every popup. */
       footer {
         display: flex;
-        justify-content: space-between;
-        padding: 0.5rem 1rem 0.75rem;
-        font-size: 0.85rem;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--hairline);
+        font-size: 12px;
       }
       a {
         color: var(--muted);
@@ -99,10 +114,10 @@
     </style>
   </head>
   <body>
-    <section>
+    <header class="brand">
+      <img src="icons/icon-32.png" alt="" width="20" height="20" />
       <h1>No Sale</h1>
-      <p class="tagline">Shop prices, without the discount.</p>
-    </section>
+    </header>
     <section>
       <div class="switch-row">
         <span id="switch-label">Hide discounts</span>
@@ -118,8 +133,8 @@
       <p id="switch-said" role="status"></p>
     </section>
     <footer>
-      <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
       <a href="welcome.html" target="_blank" rel="noopener">How it works</a>
+      <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
       <a href="https://nickharder.github.io/plot-armor-site/support.html#no-sale" target="_blank" rel="noopener">Report a problem</a>
     </footer>
     <script src="popup.js"></script>

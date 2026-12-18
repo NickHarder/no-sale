@@ -44,7 +44,7 @@ const PRODUCT_VIEWPORT = { width: 960, height: 480 };
 const SEARCH_VIEWPORT = { width: 1120, height: 430 };
 
 /** The popup's width, in CSS pixels (18rem). */
-const POPUP_WIDTH_PIXELS = 288;
+const POPUP_WIDTH_PIXELS = 320;
 
 /** A point on a picture, in its CSS pixels. */
 export interface PicturePoint {
