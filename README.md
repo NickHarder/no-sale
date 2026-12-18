@@ -25,8 +25,10 @@ carousel, sponsored or not, show their price alone. Coupons stay as Amazon shows
 and shows how many pages it changed. After `git pull`, run `npm run build` again and press the
 reload arrow on No Sale's card in `chrome://extensions`.
 
-It runs on `www.amazon.com` only, keeps three numbers and the switch in Chrome's own storage, and
-sends nothing anywhere.
+It also works on Walmart, Target, Best Buy, eBay and Etsy: their product pages and search results
+lose their struck-through prices, "You save" lines and sale badges the same way
+(`src/other-shops-rules.ts`). It runs on those six shops' US sites only (`src/shops.ts`), keeps
+three numbers and the switch in Chrome's own storage, and sends nothing anywhere.
 
 ## Icons and store images
 

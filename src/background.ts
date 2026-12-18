@@ -2,7 +2,7 @@
  * The service worker: it keeps the toolbar icon honest about the switch and greets a new install.
  *
  * - While No Sale is off, the icon carries an "off" badge and its title says so, so the shopper sees
- *   at a glance that Amazon's discounts are showing. It reads the switch when the browser starts,
+ *   at a glance that the shops' discounts are showing. It reads the switch when the browser starts,
  *   when No Sale is installed or updated, and whenever the switch changes.
  * - On a first install, it opens the welcome page, which says what No Sale does and how to turn it
  *   off.
@@ -18,7 +18,7 @@ const OFF_BADGE_TEXT = "off";
 const ON_TITLE = "No Sale";
 
 /** The toolbar icon's title while No Sale is off. */
-const OFF_TITLE = "No Sale is off: Amazon's discounts are showing";
+const OFF_TITLE = "No Sale is off: discounts are showing";
 
 /** The badge's colour, the family's muted grey. */
 const OFF_BADGE_COLOUR = "#6b6f7b";

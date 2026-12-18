@@ -5,11 +5,10 @@
  * popup, written by the popup.
  */
 
+import type { Shop } from "./shops.ts";
+
 /** Where the switch applies: every shop No Sale works on, or Amazon alone. */
 export type SwitchScope = "every-shop" | "amazon-alone";
-
-/** A shop No Sale works on. Amazon is the only one today. */
-export type Shop = "amazon";
 
 /** The switch as it is stored. */
 export interface SwitchState {

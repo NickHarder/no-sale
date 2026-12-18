@@ -3,7 +3,8 @@
  * 1280x800 screenshots (a product page without and with No Sale, search results with it, the
  * popup, the popup switched off, and the privacy promise), the 440x280 small promo tile and the 1400x560 marquee tile. The shop pages are the
  * made-up `store/demo-product.html` and `store/demo-search.html`, served at amazon.com addresses so
- * the extension acts on them; every other request is refused, so nothing reaches Amazon. The look
+ * the extension acts on them (Amazon's rules are the fullest, so the demo pages copy its markup);
+ * every other request is refused, so nothing reaches Amazon. The look
  * is the family's brand guide: cream paper, dark ink for words, and No Sale's terracotta.
  *
  * Run after `npm run build`: `node tools/make-store-images.ts` (needs Playwright's Chromium).
@@ -280,7 +281,8 @@ async function main(): Promise<void> {
     await drawImage(
       drawingPage,
       SCREENSHOT_SIZE,
-      `<div class="caption" style="margin-bottom:34px">Search results show one price each.</div>
+      `<div class="caption">Search results show one price each.</div>
+      <div class="note" style="margin:10px 0 28px">On Amazon, Walmart, Target, Best Buy, eBay and Etsy.</div>
       <img class="shot" src="${dataAddressOf(searchWithPicture)}" style="width:1120px">`,
     ),
   );
@@ -307,7 +309,7 @@ async function main(): Promise<void> {
       `<div style="display:flex;align-items:center;gap:80px">
         <div style="max-width:520px;text-align:left">
           <div class="caption" style="text-align:left">Off when you want it.</div>
-          <div class="note" style="text-align:left;margin-top:16px">Open Amazon tabs change at once,
+          <div class="note" style="text-align:left;margin-top:16px">Open shop tabs change at once,
             the toolbar icon says “off”, and the popup says for how long.</div>
         </div>
         <img class="shot" src="${dataAddressOf(offPopupPicture)}" style="width:432px">
@@ -322,8 +324,8 @@ async function main(): Promise<void> {
       `<img src="${iconAddress}" width="160" height="160" alt="">
       <div class="caption" style="font-size:56px;margin-top:36px">${CLOSING_LINE}</div>
       <div class="note" style="margin-top:20px;max-width:760px;line-height:1.5">No account, no
-        analytics, no server. No Sale runs only on Amazon.com and keeps a switch and a few counts
-        on your computer.</div>`,
+        analytics, no server. No Sale runs only on the six shops it works on and keeps a switch and a
+        few counts on your computer.</div>`,
     ),
   );
   writeStoreImage(
@@ -334,7 +336,7 @@ async function main(): Promise<void> {
       `<div style="display:flex;align-items:center;gap:22px;padding:0 34px">
         <img src="${iconAddress}" width="104" height="104" alt="">
         <div><div style="font-size:38px;font-weight:800">No Sale</div>
-          <div style="font-size:17px;font-weight:500;line-height:1.4;margin-top:8px">Amazon prices, without
+          <div style="font-size:17px;font-weight:500;line-height:1.4;margin-top:8px">Shop prices, without
             the discount. ${CLOSING_LINE}</div></div>
       </div>`,
     ),

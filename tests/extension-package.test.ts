@@ -1,12 +1,15 @@
 /**
  * EV-07, nothing leaves the browser: the extension's code names no way to send or share data, the
- * manifest asks for local storage and Amazon's pages and nothing more, and the package ships no
+ * manifest asks for local storage and the six shops' pages and nothing more, and the package ships no
  * runtime dependency (the plan's invariants; the audit's SEC-02, SEC-04, ARCH-06).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { stylesheetFileName } from "../src/shop-rules.ts";
+import { SHOPS, shopMatchPattern } from "../src/shops.ts";
 
 /** The repository's root, one folder above this test. */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..");
@@ -24,8 +27,8 @@ const WAYS_OUT = [
   "EventSource",
 ];
 
-/** The only pages the extension runs on. */
-const AMAZON_PAGES = "https://www.amazon.com/*";
+/** The only pages the extension runs on: each shop's, as `src/shops.ts` lists them. */
+const SHOP_PAGES = SHOPS.map(shopMatchPattern);
 
 /** Read a JSON file of the repository as an object of unknown values. */
 function readJsonObject(relativePath: string): Record<string, unknown> {
@@ -73,13 +76,23 @@ describe("the manifest", () => {
     expect(manifest.optional_host_permissions).toBeUndefined();
   });
 
-  it("runs only on Amazon's pages", () => {
+  it("runs only on the six shops' pages, each with its own stylesheet", () => {
     const contentScripts = manifest.content_scripts;
     expect(Array.isArray(contentScripts)).toBe(true);
-    const matchedPages = (contentScripts as { matches?: unknown }[]).flatMap(
-      (contentScript) => contentScript.matches,
+    const scriptsByPage = (
+      contentScripts as { matches?: unknown; css?: unknown; js?: unknown }[]
+    ).map((contentScript) => ({
+      matches: contentScript.matches,
+      css: contentScript.css,
+      js: contentScript.js,
+    }));
+    expect(scriptsByPage).toEqual(
+      SHOPS.map((shop) => ({
+        matches: [shopMatchPattern(shop)],
+        css: [stylesheetFileName(shop)],
+        js: ["content-script.js"],
+      })),
     );
-    expect(matchedPages).toEqual([AMAZON_PAGES]);
   });
 
   it("suggests a keyboard shortcut that opens the popup (the wireframes' accessibility floor)", () => {
@@ -89,7 +102,7 @@ describe("the manifest", () => {
 
   it("describes No Sale in the family's voice, within the store's 132 characters", () => {
     expect(manifest.description).toBe(
-      "Hides the “was” price and savings on Amazon.com, so you judge the price on its own. Nothing leaves your browser.",
+      "Hides “was” prices and savings on Amazon, Walmart, Target, Best Buy, eBay and Etsy. Nothing leaves your browser.",
     );
     expect(String(manifest.description).length).toBeLessThanOrEqual(132);
   });
@@ -100,7 +113,8 @@ describe("the manifest", () => {
 
   it("loads no code from anywhere but its package", () => {
     const manifestText = JSON.stringify(manifest);
-    expect(manifestText).not.toMatch(/https?:\/\/(?!www\.amazon\.com\/\*)/);
+    const addresses = manifestText.match(/https?:\/\/[^"]*/g) ?? [];
+    expect(addresses.filter((address) => !SHOP_PAGES.includes(address))).toEqual([]);
   });
 });
 
