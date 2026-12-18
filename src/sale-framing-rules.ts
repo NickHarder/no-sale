@@ -13,7 +13,7 @@
  * asks only the rules of the page's own sale (NS-01).
  */
 
-/** The mark the content script puts on Amazon's page, and only while No Sale is switched off. */
+/** The mark the content script puts on a shop's page, and only while No Sale is switched off. */
 export const SWITCHED_OFF_ATTRIBUTE = "data-no-sale-off";
 
 /** The start of every rule: the page carries no switched-off mark. */
@@ -233,7 +233,7 @@ export function stylesheetText(rules: readonly SaleFramingRule[]): string {
   const ruleLines = rules.map(
     (rule) => `/* ${rule.name} */\n${rule.selector} { display: none !important; }`,
   );
-  const stylesheet = `/* No Sale: the sale framing it hides, written from src/sale-framing-rules.ts. */\n${ruleLines.join("\n")}\n`;
+  const stylesheet = `/* No Sale: the sale framing it hides, written from src/sale-framing-rules.ts and src/other-shops-rules.ts. */\n${ruleLines.join("\n")}\n`;
   return stylesheet;
 }
 
@@ -243,11 +243,15 @@ export function stylesheetText(rules: readonly SaleFramingRule[]): string {
  * for the savings of the other products beside it (NS-01).
  *
  * @param document - The page, or any part of it.
+ * @param rules - The rules of the page's shop; Amazon's by default.
  * @returns True when the page shows sale framing of its own that the stylesheet hides.
  */
-export function pageHasSaleFraming(document: ParentNode): boolean {
-  const hasFraming = SALE_FRAMING_RULES.filter((rule) => rule.countsThePage).some(
-    (rule) => document.querySelector(rule.selector) !== null,
-  );
+export function pageHasSaleFraming(
+  document: ParentNode,
+  rules: readonly SaleFramingRule[] = SALE_FRAMING_RULES,
+): boolean {
+  const hasFraming = rules
+    .filter((rule) => rule.countsThePage)
+    .some((rule) => document.querySelector(rule.selector) !== null);
   return hasFraming;
 }
