@@ -1,22 +1,26 @@
 /**
- * Make No Sale's two promo videos into `store/`, in the family's look (cream paper, dark ink,
- * Inter, No Sale's terracotta and peach) and in the brand guide's five beats, captions only:
+ * Make No Sale's promo videos into `store/`, to the family's promo plan ("Promo review and
+ * relaunch plan"): one idea, *Judge the price, not the discount.*, opened on the viewer's own
+ * problem rather than the logo, with the family's brand codes (the icon in the corner from the
+ * first frame, the subtract stroke and its sting, the shared end card):
  *
  * - `promo-trailer.mp4`: 40 seconds, 1920x1080, with music (`tools/promo-music.ts`), for the
- *   listing's YouTube video: the name; a product page whose badge, savings and "was" price light
- *   up; the same page with No Sale, one plain price; search results, before and after, with the
- *   shops it works on (`src/shops.ts`); the popup's switch turned off, and the labels back on the
- *   page; the end card, which names the shops too.
- * - `promo-video.mp4`: 19 seconds, 1280x720, silent, for social posts: the same scenes but the
- *   search one, quicker.
+ *   listing's YouTube video: a price dressed as a deal ("Good deal?"); who set the "was" price;
+ *   the research on what a "was" price does to what shoppers pay; the subtract, which sweeps the
+ *   badge, the percentage, the "was" price and the countdown away; one price, and the question
+ *   that is left ("Is it worth $49.99 to you?") on the real extension's page; search results in
+ *   six shops; the switch; the end card.
+ * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the deal, the
+ *   subtract, the question, the end card.
+ * - `promo-short.mp4`: the same 15 seconds upright, 1080x1920, for Shorts, Reels and TikTok.
  *
- * Every picture of a page or the popup is the real extension, built from this repository, on the
- * made-up demo pages (`tools/promo-shots.ts`), so no shop's look, name or mark appears. Run after
- * `npm run build`:
+ * The deal card is drawn on the stage to match the demo product page; every picture of a page or
+ * the popup is the real extension, built from this repository, on the made-up demo pages
+ * (`tools/promo-shots.ts`), so no shop's look, name or mark appears. Run after `npm run build`:
  *
  *     node tools/make-promo-videos.ts [--stills <directory>]
  *
- * --stills saves two stills of every scene of both cuts and encodes nothing, to check the framing.
+ * --stills saves two stills of every scene of every cut and encodes nothing, to check the framing.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +28,13 @@ import { SHOP_DISPLAY_NAMES, SHOPS } from "../src/shops.ts";
 import { beatSeconds, type MusicPlan, promoMusicWav } from "./promo-music.ts";
 import { takePromoShots } from "./promo-shots.ts";
 import {
+  cornerIconHtml,
+  cornerIconShown,
+  endCardAnimations,
+  endCardHtml,
+  type FamilyBrand,
   type Filming,
+  familyStageCss,
   film,
   type PointerStop,
   pointerPath,
@@ -35,7 +45,11 @@ import {
   sceneShown,
   shownBetween,
   slammedIn,
+  stageSize,
   stills,
+  subtractAnimations,
+  subtractStrokeHtml,
+  uprightStageSize,
 } from "./promo-stage.ts";
 import { familyFontFaceCss } from "./store-frames.ts";
 
@@ -48,90 +62,18 @@ const STILLS_ARGUMENT_INDEX = process.argv.indexOf("--stills");
 const STILLS_FOLDER =
   STILLS_ARGUMENT_INDEX >= 0 ? process.argv[STILLS_ARGUMENT_INDEX + 1] : undefined;
 
-/** The family's paper and ink, and No Sale's terracotta and peach (`src/icons/icon.svg`). */
-const PAPER_COLOR = "#f5f1e8";
-const INK_COLOR = "#1f2430";
-const MUTED_COLOR = "#6b6f7b";
+/** No Sale's terracotta and peach (`src/icons/icon.svg`), and the family's muted text. */
 const ACCENT_COLOR = "#a33b27";
 const BRIGHT_ACCENT_COLOR = "#f2b8a0";
-
-/** The family's closing line, and No Sale's summary sentence for the end card (the brand guide). */
-const CLOSING_LINE = "Nothing leaves your browser.";
-const SUMMARY_SENTENCE = "Hides the “was” price and the savings.";
+const MUTED_COLOR = "#666a76";
+/** The red a shop's sale framing is drawn in, as on the demo page. */
+const SALE_RED = "#c4332d";
 
 /** The shops No Sale works on, by the names shoppers know, as one line: "A, B and C". */
 const SHOP_NAMES = SHOPS.map((shop) => SHOP_DISPLAY_NAMES[shop]);
-/** A count of shops as a word, for a caption. */
 const SHOP_COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 const SHOPS_LINE = `${SHOP_NAMES.slice(0, -1).join(", ")} and ${SHOP_NAMES.at(-1) ?? ""}`;
-
-/** The scenes, in order. */
-const SCENE_NAMES = ["open", "problem", "fix", "search", "control", "close"] as const;
-type SceneName = (typeof SCENE_NAMES)[number];
-
-/** A cut of the video: when each scene starts and ends, its size, its file and its music. */
-interface Cut {
-  readonly fileName: string;
-  readonly totalSeconds: number;
-  readonly scale: number;
-  readonly withMusic: boolean;
-  /** Each scene's start and end, in seconds; a scene a cut leaves out is absent. */
-  readonly sceneSeconds: Partial<Record<SceneName, readonly [number, number]>>;
-}
-
-/** The trailer follows the brand guide's outline, a scene on each bar line of the music. */
-const TRAILER_CUT: Cut = {
-  fileName: "promo-trailer.mp4",
-  totalSeconds: 40,
-  scale: 1.5,
-  withMusic: true,
-  sceneSeconds: {
-    open: [0, 3],
-    problem: [3, 10],
-    fix: [10, 18],
-    search: [18, 26],
-    control: [26, 34],
-    close: [34, 40],
-  },
-};
-
-/** The short video: the same story, quicker, without the search scene. */
-const SHORT_CUT: Cut = {
-  fileName: "promo-video.mp4",
-  totalSeconds: 19,
-  scale: 1,
-  withMusic: false,
-  sceneSeconds: {
-    open: [0, 2],
-    problem: [2, 6.5],
-    fix: [6.5, 11],
-    control: [11, 15.5],
-    close: [15.5, 19],
-  },
-};
-
-/** The music: F major, its parts on the trailer's cuts; D minor under the problem. */
-const TRAILER_MUSIC_PLAN: MusicPlan = {
-  totalSeconds: TRAILER_CUT.totalSeconds,
-  problemSeconds: 3,
-  fixSeconds: 10,
-  closeSeconds: 34,
-  problemChords: [
-    [62, 65, 69],
-    [58, 62, 65],
-    [62, 65, 69],
-    [57, 61, 64],
-  ],
-  grooveChords: [
-    [65, 69, 72],
-    [60, 64, 67],
-    [62, 65, 69],
-    [58, 62, 65],
-  ],
-  closingChord: [65, 69, 72],
-};
-
-const shots = await takePromoShots();
+const SHOP_COUNT_WORD = SHOP_COUNT_WORDS[SHOPS.length] ?? String(SHOPS.length);
 
 /** A PNG or SVG as a data address, for an `<img>`. */
 function dataAddressOf(bytes: Buffer, mimeType: string): string {
@@ -143,33 +85,159 @@ function pictureWidthOf(png: Buffer): number {
   return png.readUInt32BE(16);
 }
 
-const ICON_ADDRESS = dataAddressOf(
-  readFileSync(join(REPOSITORY_ROOT, "src/icons/icon.svg")),
-  "image/svg+xml",
-);
-
-/** Where the product page sits on the stage, and its scale (it is 960 CSS pixels wide). */
-const PRODUCT_PLACE = { left: 232, top: 150, scale: 0.85 };
-const PRODUCT_WIDTH_PIXELS = pictureWidthOf(shots.productWith) / 2;
-/** Where the search page sits, and its scale (1120 CSS pixels wide). */
-const SEARCH_WIDTH_PIXELS = pictureWidthOf(shots.searchWith) / 2;
-const SEARCH_PLACE = { left: 136, top: 150, scale: 0.9 };
-/** The popup, larger than life, on the right; the product page small, on the left. */
-const POPUP_SCALE = 1.3;
-const POPUP_PLACE = { left: 1280 - 110 - shots.popupSize.width * POPUP_SCALE, top: 150 };
-const SWITCH_ON_STAGE = {
-  x: POPUP_PLACE.left + shots.switchCentre.x * POPUP_SCALE,
-  y: POPUP_PLACE.top + shots.switchCentre.y * POPUP_SCALE,
+const BRAND: FamilyBrand = {
+  name: "No Sale",
+  iconAddress: dataAddressOf(
+    readFileSync(join(REPOSITORY_ROOT, "src/icons/icon.svg")),
+    "image/svg+xml",
+  ),
+  deepAccent: ACCENT_COLOR,
+  brightAccent: BRIGHT_ACCENT_COLOR,
+  tagline: "Judge the price, not the discount.",
+  detail: `On ${SHOPS_LINE}.`,
 };
-const SMALL_PRODUCT_PLACE = { left: 90, top: 290, scale: 0.5 };
 
-/** The sale framing's boxes on the stage, each a little larger than the label it rings. */
-const SALE_FRAMING_RINGS = shots.saleFramingBoxes.map((box) => ({
-  left: PRODUCT_PLACE.left + (box.x - 8) * PRODUCT_PLACE.scale,
-  top: PRODUCT_PLACE.top + (box.y - 6) * PRODUCT_PLACE.scale,
-  width: (box.width + 16) * PRODUCT_PLACE.scale,
-  height: (box.height + 12) * PRODUCT_PLACE.scale,
-}));
+/** The research the proof scene cites, word for word with its source. */
+const PROOF = {
+  claim: "For every $1 added to a \u201cwas\u201d price, shoppers paid about 77\u00a2 more.",
+  source:
+    "Donald Ngwe, \u201cFake Discounts Drive Real Revenues in Retail\u201d, Harvard Business School, 2018",
+};
+
+/** The scenes, in order; a cut plays some of them. */
+const SCENE_NAMES = ["deal", "proof", "strip", "search", "control", "close"] as const;
+type SceneName = (typeof SCENE_NAMES)[number];
+
+/** A cut of the video: when each scene starts and ends, its stage, its size and its file. */
+interface Cut {
+  readonly fileName: string;
+  readonly totalSeconds: number;
+  readonly upright: boolean;
+  readonly scale: number;
+  /** Each scene's start and end, in seconds; a scene a cut leaves out is absent. */
+  readonly sceneSeconds: Partial<Record<SceneName, readonly [number, number]>>;
+}
+
+/** The trailer: the plan's beat sheet. */
+const TRAILER_CUT: Cut = {
+  fileName: "promo-trailer.mp4",
+  totalSeconds: 40,
+  upright: false,
+  scale: 1.5,
+  sceneSeconds: {
+    deal: [0, 7],
+    proof: [7, 11],
+    strip: [11, 20],
+    search: [20, 27],
+    control: [27, 33],
+    close: [33, 40],
+  },
+};
+
+/** The 15-second cuts: the deal, the subtract and the question, the end card. */
+const SHORT_SCENES = { deal: [0, 4], strip: [4, 10], close: [10, 15] } as const;
+const SHORT_CUT: Cut = {
+  fileName: "promo-video.mp4",
+  totalSeconds: 15,
+  upright: false,
+  scale: 1,
+  sceneSeconds: SHORT_SCENES,
+};
+const UPRIGHT_CUT: Cut = {
+  fileName: "promo-short.mp4",
+  totalSeconds: 15,
+  upright: true,
+  scale: 1.5,
+  sceneSeconds: SHORT_SCENES,
+};
+
+/** The deal scene's moments, in seconds from its start in the trailer. */
+const DEAL_MOMENTS = { question: 0.05, ring: 2.0, who: 2.0, answer: 3.6 } as const;
+/** The strip scene's moments: the subtract, the question, the real page. */
+const STRIP_MOMENTS = { subtract: 0.5, question: 1.9, realPage: 5.0 } as const;
+
+/** The music: F major, its parts on the trailer's cuts; D minor under the deal. */
+function musicPlanOf(cut: Cut): MusicPlan {
+  const strip = cut.sceneSeconds.strip ?? [0, 0];
+  const close = cut.sceneSeconds.close ?? [cut.totalSeconds, cut.totalSeconds];
+  const pace = (strip[1] - strip[0]) / 9;
+  const subtractAt = strip[0] + STRIP_MOMENTS.subtract * pace;
+  return {
+    totalSeconds: cut.totalSeconds,
+    problemSeconds: 0,
+    // The groove starts on the first beat after the subtract's things have fallen.
+    fixSeconds: Math.ceil((subtractAt + 0.6) / beatSeconds) * beatSeconds,
+    closeSeconds: close[0],
+    subtractSeconds: subtractAt,
+    problemChords: [
+      [62, 65, 69],
+      [58, 62, 65],
+      [62, 65, 69],
+      [57, 61, 64],
+    ],
+    grooveChords: [
+      [65, 69, 72],
+      [60, 64, 67],
+      [62, 65, 69],
+      [58, 62, 65],
+    ],
+    closingChord: [65, 69, 72],
+  };
+}
+
+const shots = await takePromoShots();
+
+/** The product page's width in CSS pixels (960), and the search page's (1120). */
+const PRODUCT_WIDTH_PIXELS = pictureWidthOf(shots.productWith) / 2;
+const SEARCH_WIDTH_PIXELS = pictureWidthOf(shots.searchWith) / 2;
+
+/**
+ * The deal card: the demo product's photo, name and price, dressed the way shops dress a sale
+ * (a deal badge, the share off, a struck "was" price, a countdown), 820x440 CSS pixels. Its parts
+ * carry ids under a prefix, so the subtract can take them away.
+ */
+function dealCardHtml(
+  prefix: string,
+  left: number,
+  top: number,
+  scale: number,
+  upright: boolean,
+): string {
+  const ticks = ["2:14:07", "2:14:06", "2:14:05", "2:14:04", "2:14:03", "2:14:02", "2:14:01"];
+  return `<div class="at deal-card${upright ? " upright" : ""}" id="${prefix}-card" style="left:${left}px;top:${top}px;transform:scale(${scale});transform-origin:0 0">
+    <div class="deal-photo"><svg width="210" height="250" viewBox="0 0 210 250" aria-hidden="true">
+      <path d="M70 40 C70 10 140 10 140 40" fill="none" stroke="#3f6b5e" stroke-width="10" />
+      <rect x="30" y="40" width="150" height="200" rx="40" fill="#4f8a77" />
+      <rect x="55" y="130" width="100" height="80" rx="18" fill="#3f6b5e" />
+      <rect x="70" y="150" width="70" height="8" rx="4" fill="#9cc7b8" /></svg></div>
+    <div class="deal-text">
+      <div class="deal-title">Trailhead 24 L Daypack</div>
+      <div class="deal-stars">\u2605\u2605\u2605\u2605\u2606 <span>1,284 ratings</span></div>
+      <div class="deal-badge" id="${prefix}-badge">Limited time deal</div>
+      <div class="deal-price-row"><span class="deal-off" id="${prefix}-off">-38%</span><span class="deal-price" id="${prefix}-price">$49.99</span></div>
+      <div class="deal-was" id="${prefix}-was">Was: <s>$79.99</s><div class="ring" id="${prefix}-ring"></div></div>
+      <div class="deal-timer" id="${prefix}-timer">Deal ends in <span class="deal-ticks">${ticks
+        .map(
+          (tick, tickIndex) =>
+            `<span class="tick" id="${prefix}-tick-${tickIndex}" style="opacity:${tickIndex === 0 ? 1 : 0}">${tick}</span>`,
+        )
+        .join("")}</span></div>
+    </div>
+  </div>`;
+}
+
+/** The countdown's ticks, one a second from a time, for a number of seconds. */
+function tickAnimations(prefix: string, startSeconds: number, tickCount: number): StageAnimation[] {
+  return Array.from({ length: tickCount }, (_unused, tickIndex) => ({
+    selector: `#${prefix}-tick-${tickIndex}`,
+    keyframes: [
+      { at: startSeconds + tickIndex - 0.001, opacity: tickIndex === 0 ? 1 : 0 },
+      { at: startSeconds + tickIndex, opacity: 1 },
+      { at: startSeconds + tickIndex + 0.999, opacity: 1 },
+      { at: startSeconds + tickIndex + 1, opacity: tickIndex === tickCount - 1 ? 1 : 0 },
+    ],
+  }));
+}
 
 /** A page before and after, the after revealed by a sweep from the left. */
 function beforeAndAfter(
@@ -230,82 +298,169 @@ function sweepAnimations(
   ];
 }
 
-const STAGE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+/** Where things sit on a stage, wide or upright. */
+interface Layout {
+  readonly width: number;
+  readonly height: number;
+  readonly captionTop: number;
+  readonly captionSize: number;
+  readonly card: { left: number; top: number; scale: number };
+  /** The real product page, cropped to its panel and enlarged, under the question. */
+  readonly realPage: { left: number; top: number; scale: number };
+}
+
+const DEAL_CARD_SIZE = { width: 820, height: 440 };
+const PANEL = shots.productPanelBox;
+const PANEL_CROP = { x: PANEL.x - 24, y: PANEL.y - 20, width: PANEL.width + 48, height: 330 };
+
+const WIDE_LAYOUT: Layout = {
+  width: stageSize.width,
+  height: stageSize.height,
+  captionTop: 64,
+  captionSize: 60,
+  card: { left: (stageSize.width - DEAL_CARD_SIZE.width * 1.15) / 2, top: 168, scale: 1.15 },
+  realPage: { left: (stageSize.width - PANEL_CROP.width * 1.45) / 2, top: 180, scale: 1.45 },
+};
+const UPRIGHT_LAYOUT: Layout = {
+  width: uprightStageSize.width,
+  height: uprightStageSize.height,
+  captionTop: 190,
+  captionSize: 64,
+  card: { left: 40, top: 360, scale: 1 },
+  realPage: {
+    left: (uprightStageSize.width - PANEL_CROP.width * 1.25) / 2,
+    top: 520,
+    scale: 1.25,
+  },
+};
+
+/** The box the subtract sweeps across: the card's text column, in stage pixels. */
+function subtractBox(
+  layout: Layout,
+  upright: boolean,
+): { left: number; top: number; width: number; height: number } {
+  const { left, top, scale } = layout.card;
+  // The stroke runs along the "was" line, under the price, so it never seems to strike the price.
+  if (upright) return { left: left + 34, top: top + 525, width: 560, height: 80 };
+  return {
+    left: left + 360 * scale,
+    top: top + 215 * scale,
+    width: 440 * scale,
+    height: 80 * scale,
+  };
+}
+
+/** The stage for a layout: every scene, the corner icon and the pointer. */
+function stageHtmlOf(layout: Layout, upright: boolean): string {
+  const { card, realPage } = layout;
+  const caption = (id: string, text: string, extraStyle = ""): string =>
+    `<div class="at centered caption pop" id="${id}" style="top:${layout.captionTop}px;${extraStyle}">${text}</div>`;
+  const searchPlace = { left: 136, top: 190, scale: 0.9 };
+  const popupScale = POPUP_SCALE;
+  const popupPlace = { left: 1280 - 110 - shots.popupSize.width * popupScale, top: 190 };
+  const smallProductPlace = { left: 90, top: 330, scale: 0.5 };
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(REPOSITORY_ROOT)}
-  * { box-sizing: border-box; }
-  body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: ${PAPER_COLOR};
-    color: ${INK_COLOR}; font-family: "Family Inter", sans-serif; }
-  .scene { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: ${PAPER_COLOR}; }
-  .at { position: absolute; }
-  .centered { left: 0; right: 0; text-align: center; }
-  .caption { font-size: 52px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-  .sub { font-size: 27px; font-weight: 500; color: ${MUTED_COLOR}; line-height: 1.35; }
-  .pop { opacity: 0; }
-  .window { border-radius: 14px; overflow: hidden; background: #fff;
-    box-shadow: 0 24px 60px rgba(40, 36, 28, .22); }
-  .label { position: absolute; top: 14px; right: 14px; padding: 7px 16px; border-radius: 999px;
-    font-size: 19px; font-weight: 700; color: #fff; }
-  .ring { position: absolute; border: 4px solid ${ACCENT_COLOR}; border-radius: 10px; opacity: 0;
-    box-shadow: 0 0 0 6px rgba(242, 184, 160, .55); }
+  ${familyStageCss(layout.width, layout.height)}
+  .caption { font-size: ${layout.captionSize}px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; padding: 0 40px; }
+  .sub { font-size: 27px; font-weight: 500; color: ${MUTED_COLOR}; line-height: 1.35; padding: 0 40px; }
+  .window { border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 24px 60px rgba(40, 36, 28, .22); }
+  .label { position: absolute; top: 14px; right: 14px; padding: 7px 16px; border-radius: 999px; font-size: 19px; font-weight: 700; color: #fff; }
+  .ring { position: absolute; left: -12px; top: -8px; right: -12px; bottom: -8px; border: 5px solid ${ACCENT_COLOR}; border-radius: 12px; opacity: 0; box-shadow: 0 0 0 8px rgba(242, 184, 160, .6); }
   .pointer { position: absolute; left: 0; top: 0; opacity: 0; z-index: 10; }
   .pointer svg { display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+  .deal-card { width: ${DEAL_CARD_SIZE.width}px; height: ${DEAL_CARD_SIZE.height}px; background: #fff; border-radius: 20px; display: flex; gap: 36px; padding: 34px; box-shadow: 0 24px 60px rgba(40, 36, 28, .22); font-family: system-ui, sans-serif; color: #1f2328; }
+  .deal-card.upright { width: 640px; height: auto; flex-direction: column; gap: 26px; }
+  .deal-card.upright .deal-photo { width: 572px; height: 300px; }
+  .deal-photo { flex: none; width: 300px; height: 372px; border-radius: 14px; background: #eef0f2; display: grid; place-items: center; }
+  .deal-text { flex: 1; padding-top: 4px; }
+  .deal-title { font-size: 30px; font-weight: 600; }
+  .deal-stars { color: #d9902b; letter-spacing: 2px; margin: 4px 0 14px; font-size: 18px; }
+  .deal-stars span { color: #59636e; letter-spacing: 0; }
+  .deal-badge { display: inline-block; background: ${SALE_RED}; color: #fff; font-weight: 700; font-size: 18px; padding: 5px 12px; border-radius: 5px; }
+  .deal-price-row { display: flex; align-items: baseline; gap: 16px; margin-top: 10px; }
+  .deal-off { color: ${SALE_RED}; font-size: 44px; font-weight: 300; }
+  .deal-price { display: inline-block; transform-origin: 0 50%; font-size: 64px; font-weight: 600; letter-spacing: -0.02em; }
+  .deal-was { position: relative; display: inline-block; color: #59636e; font-size: 24px; margin-top: 4px; }
+  .deal-timer { display: table; margin-top: 16px; background: #fdecea; color: ${SALE_RED}; font-weight: 700; font-size: 20px; padding: 8px 14px; border-radius: 8px; }
+  .deal-ticks { position: relative; display: inline-block; width: 86px; height: 1.2em; vertical-align: bottom; }
+  .deal-ticks .tick { position: absolute; left: 0; top: 0; }
+  .proof-number { font-size: 150px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: ${ACCENT_COLOR}; }
+  .proof-label { font-size: 26px; font-weight: 600; color: ${MUTED_COLOR}; margin-top: 8px; }
 </style></head><body>
-  <div class="scene" id="open">
-    <img class="at pop" id="open-icon" src="${ICON_ADDRESS}" style="left:550px;top:150px;width:180px;height:180px" alt="">
-    <div class="at centered pop" id="open-name" style="top:350px;font-size:104px;font-weight:800;letter-spacing:-0.03em">No Sale</div>
+  ${cornerIconHtml(BRAND)}
+
+  <div class="scene" id="deal">
+    ${caption("deal-question", "Good deal?")}
+    ${caption("deal-who", "Who said it was $79.99?")}
+    ${dealCardHtml("deal", card.left, card.top, card.scale, upright)}
+    ${caption("deal-answer", "The shop did.", `color:${ACCENT_COLOR}`)}
   </div>
 
-  <div class="scene" id="problem">
-    <div class="at centered caption pop" id="problem-caption" style="top:50px">Is it a deal, or just a label?</div>
-    <img class="at window pop" id="problem-page" src="${dataAddressOf(shots.productWithout, "image/png")}" style="left:${PRODUCT_PLACE.left}px;top:${PRODUCT_PLACE.top}px;width:${PRODUCT_WIDTH_PIXELS * PRODUCT_PLACE.scale}px" alt="">
-    ${SALE_FRAMING_RINGS.map((ring, ringIndex) => `<div class="ring" id="problem-ring-${ringIndex}" style="left:${ring.left}px;top:${ring.top}px;width:${ring.width}px;height:${ring.height}px"></div>`).join("")}
-    <div class="at centered sub pop" id="problem-sub" style="top:${PRODUCT_PLACE.top + 432}px">A countdown badge, a percentage, a “was” price: each one says buy now.</div>
+  <div class="scene" id="proof" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 90px">
+    <div style="display:flex;gap:90px;align-items:flex-end">
+      <div class="pop" id="proof-dollar"><div class="proof-number" style="color:#1f2430">+$1</div><div class="proof-label">on the \u201cwas\u201d price</div></div>
+      <div class="pop" id="proof-cents"><div class="proof-number">+77\u00a2</div><div class="proof-label">paid by shoppers</div></div>
+    </div>
+    <div class="pop" id="proof-claim" style="margin-top:48px;font-size:34px;font-weight:700;line-height:1.25;max-width:980px">${PROOF.claim}</div>
+    <div class="pop" id="proof-source" style="margin-top:16px;font-size:19px;font-weight:500;color:${MUTED_COLOR}">${PROOF.source}</div>
   </div>
 
-  <div class="scene" id="fix">
-    <div class="at centered caption pop" id="fix-caption" style="top:50px">One price. Judge it on its own.</div>
-    ${beforeAndAfter("fix", shots.productWithout, shots.productWith, PRODUCT_PLACE, PRODUCT_WIDTH_PIXELS)}
-    <img class="at pop" id="fix-icon" src="${ICON_ADDRESS}" style="left:${PRODUCT_PLACE.left - 50}px;top:${PRODUCT_PLACE.top - 50}px;width:104px;height:104px" alt="">
-    <div class="at centered sub pop" id="fix-sub" style="top:${PRODUCT_PLACE.top + 432}px">No badge. No percentage. No “was” price.</div>
+  <div class="scene" id="strip">
+    ${dealCardHtml("strip", card.left, card.top, card.scale, upright)}
+    ${subtractStrokeHtml("strip-stroke", BRAND, subtractBox(layout, upright))}
+    ${caption("strip-question", "Now: is it worth $49.99 to you?")}
+    <div class="at window pop" id="strip-real" style="left:${realPage.left}px;top:${realPage.top}px;width:${PANEL_CROP.width * realPage.scale}px;height:${PANEL_CROP.height * realPage.scale}px">
+      <img alt="" src="${dataAddressOf(shots.productWith, "image/png")}" style="position:absolute;left:${-PANEL_CROP.x * realPage.scale}px;top:${-PANEL_CROP.y * realPage.scale}px;width:${PRODUCT_WIDTH_PIXELS * realPage.scale}px">
+      <span class="label" style="top:auto;bottom:14px;background:${ACCENT_COLOR}">With No Sale</span>
+    </div>
+    ${caption("strip-only", "That\u2019s the only question.")}
   </div>
 
-  <div class="scene" id="search">
-    <div class="at centered caption pop" id="search-caption" style="top:50px">Product pages and search, in ${SHOP_COUNT_WORDS[SHOPS.length] ?? SHOPS.length} shops.</div>
-    ${beforeAndAfter("search", shots.searchWithout, shots.searchWith, SEARCH_PLACE, SEARCH_WIDTH_PIXELS)}
-    <div class="at centered sub pop" id="search-sub" style="top:${SEARCH_PLACE.top + 412}px">${SHOPS_LINE}.</div>
+  ${
+    upright
+      ? ""
+      : `<div class="scene" id="search">
+    ${caption("search-caption", `Every result. ${SHOP_COUNT_WORD[0]?.toUpperCase()}${SHOP_COUNT_WORD.slice(1)} shops.`)}
+    ${beforeAndAfter("search", shots.searchWithout, shots.searchWith, searchPlace, SEARCH_WIDTH_PIXELS)}
+    <div class="at centered sub pop" id="search-sub" style="top:${searchPlace.top + 412}px">${SHOPS_LINE}.</div>
   </div>
 
   <div class="scene" id="control">
     <div class="at" style="left:90px;top:120px;width:620px">
-      <div class="caption pop" id="control-caption">One switch to see<br>the labels again.</div>
+      <div class="caption pop" id="control-caption" style="padding:0">Want the labels back?<br>One click.</div>
     </div>
-    <div class="at window" style="left:${SMALL_PRODUCT_PLACE.left}px;top:${SMALL_PRODUCT_PLACE.top}px;width:${PRODUCT_WIDTH_PIXELS * SMALL_PRODUCT_PLACE.scale}px">
+    <div class="at window" style="left:${smallProductPlace.left}px;top:${smallProductPlace.top}px;width:${PRODUCT_WIDTH_PIXELS * smallProductPlace.scale}px">
       <img src="${dataAddressOf(shots.productWith, "image/png")}" style="display:block;width:100%" alt="">
       <img class="at" id="control-page-off" src="${dataAddressOf(shots.productSwitchedOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
     </div>
-    <img class="at window" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:${POPUP_PLACE.left}px;top:${POPUP_PLACE.top}px;width:${shots.popupSize.width * POPUP_SCALE}px" alt="">
-    <img class="at window" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:${POPUP_PLACE.left}px;top:${POPUP_PLACE.top}px;width:${shots.popupSize.width * POPUP_SCALE}px;opacity:0" alt="">
-    <div class="at sub pop" id="control-sub" style="left:${SMALL_PRODUCT_PLACE.left}px;top:${SMALL_PRODUCT_PLACE.top + 262}px;width:700px;font-size:24px">Open tabs change at once. Turn it back on the same way.</div>
-  </div>
+    <img class="at window" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px" alt="">
+    <img class="at window" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px;opacity:0" alt="">
+    <div class="at sub pop" id="control-sub" style="left:${smallProductPlace.left}px;top:${smallProductPlace.top + 262}px;width:700px;font-size:24px;padding:0">Open tabs change at once. Turn it back on the same way.</div>
+  </div>`
+  }
 
-  <div class="scene" id="close">
-    <img class="at pop" id="close-icon" src="${ICON_ADDRESS}" style="left:565px;top:70px;width:150px;height:150px" alt="">
-    <div class="at centered pop" id="close-name" style="top:236px;font-size:92px;font-weight:800;letter-spacing:-0.03em">No Sale</div>
-    <div class="at centered pop" id="close-summary" style="top:370px;font-size:36px;font-weight:600">${SUMMARY_SENTENCE}</div>
-    <div class="at centered pop" id="close-line" style="top:428px;font-size:36px;font-weight:700;color:${ACCENT_COLOR}">${CLOSING_LINE}</div>
-    <div class="at centered sub pop" id="close-shops" style="top:492px;font-size:24px">On ${SHOPS_LINE}.</div>
-    <div class="at centered pop" id="close-store" style="top:560px"><span style="display:inline-block;background:${INK_COLOR};color:${PAPER_COLOR};border-radius:999px;padding:14px 32px;font-size:28px;font-weight:700">Free on the Chrome Web Store</span></div>
-  </div>
+  ${endCardHtml(BRAND, upright)}
 
   <div class="pointer" id="pointer"><div id="pointer-press">${pointerSvg}</div></div>
   <div class="at" style="left:0;right:0;bottom:0;height:10px;background:${ACCENT_COLOR};z-index:20"></div>
 </body></html>`;
+}
 
-/** Every animation of a cut: the scenes' own moments are in the trailer's seconds from the scene's start. */
+/** The control scene's pointer target: the popup's switch, on the wide stage. */
+const POPUP_SCALE = 1.3;
+const SWITCH_ON_STAGE = {
+  x: 1280 - 110 - shots.popupSize.width * POPUP_SCALE + shots.switchCentre.x * POPUP_SCALE,
+  y: 190 + shots.switchCentre.y * POPUP_SCALE,
+};
+
+/** Every animation of a cut. A scene's moments are seconds from its start in the trailer. */
 function animationsOf(cut: Cut): StageAnimation[] {
   const animations: StageAnimation[] = [];
   const pointerStops: PointerStop[] = [{ at: 0, x: 1300, y: 760, shown: false }];
   const pointerPressSeconds: number[] = [];
+  const closeStart = cut.sceneSeconds.close?.[0] ?? cut.totalSeconds;
+  animations.push(cornerIconShown(closeStart));
   for (const sceneName of SCENE_NAMES) {
     const sceneTimes = cut.sceneSeconds[sceneName];
     if (sceneTimes === undefined) continue;
@@ -315,42 +470,62 @@ function animationsOf(cut: Cut): StageAnimation[] {
     const pace = (endSeconds - startSeconds) / (trailerTimes[1] - trailerTimes[0]);
     const at = (trailerOffsetSeconds: number): number => startSeconds + trailerOffsetSeconds * pace;
     animations.push(sceneShown(`#${sceneName}`, startSeconds, endSeconds, cut.totalSeconds));
-    if (sceneName === "open") {
-      animations.push(poppedIn("#open-icon", at(0.1), "scale(.3) rotate(-12deg)"));
-      animations.push(slammedIn("#open-name", at(0.45)));
-    }
-    if (sceneName === "problem") {
-      animations.push(poppedIn("#problem-caption", at(0.05)));
-      animations.push(poppedIn("#problem-page", at(0.2), "translateY(40px) scale(.97)"));
-      SALE_FRAMING_RINGS.forEach((_ring, ringIndex) => {
-        animations.push(
-          poppedIn(`#problem-ring-${ringIndex}`, at(1.4 + ringIndex * 0.7), "scale(1.25)"),
-        );
-      });
-      animations.push(poppedIn("#problem-sub", at(1.6 + SALE_FRAMING_RINGS.length * 0.7)));
-    }
-    if (sceneName === "fix") {
-      animations.push(poppedIn("#fix-caption", at(0.05)));
-      animations.push(poppedIn("#fix-icon", at(1.0), "scale(.3) rotate(-15deg)"));
+    if (sceneName === "deal") {
       animations.push(
-        ...sweepAnimations("fix", at(1.6), PRODUCT_WIDTH_PIXELS * PRODUCT_PLACE.scale),
+        shownBetween("#deal-question", at(DEAL_MOMENTS.question), at(DEAL_MOMENTS.who)),
       );
-      animations.push(poppedIn("#fix-sub", at(3.0)));
+      animations.push(shownBetween("#deal-who", at(DEAL_MOMENTS.who), at(DEAL_MOMENTS.answer)));
+      animations.push(poppedIn("#deal-ring", at(DEAL_MOMENTS.ring) + 0.3, "scale(1.3)"));
+      animations.push(slammedIn("#deal-answer", at(DEAL_MOMENTS.answer)));
+      animations.push(...tickAnimations("deal", startSeconds, 7));
+    }
+    if (sceneName === "proof") {
+      animations.push(poppedIn("#proof-dollar", at(0.1)));
+      animations.push(slammedIn("#proof-cents", at(0.7)));
+      animations.push(poppedIn("#proof-claim", at(1.3)));
+      animations.push(poppedIn("#proof-source", at(1.8)));
+    }
+    if (sceneName === "strip") {
+      const subtractAt = at(STRIP_MOMENTS.subtract);
+      animations.push(...tickAnimations("strip", startSeconds, 2));
+      animations.push(
+        ...subtractAnimations("strip-stroke", subtractAt, [
+          "#strip-badge",
+          "#strip-off",
+          "#strip-was",
+          "#strip-timer",
+        ]),
+      );
+      // The price grows where the removed parts were, so it is all that is left to look at.
+      animations.push({
+        selector: "#strip-price",
+        keyframes: [
+          { at: subtractAt + 0.6, transform: "none", easing: "cubic-bezier(.2,.8,.2,1)" },
+          { at: subtractAt + 1.1, transform: "translateY(40px) scale(1.35)" },
+        ],
+      });
+      const trailerCut = !cut.upright && cut.totalSeconds === TRAILER_CUT.totalSeconds;
+      const questionEnd = trailerCut ? at(STRIP_MOMENTS.realPage) : endSeconds + 1;
+      animations.push(shownBetween("#strip-question", at(STRIP_MOMENTS.question), questionEnd));
+      if (!trailerCut) continue;
+      animations.push(
+        shownBetween("#strip-card", at(0), at(STRIP_MOMENTS.realPage) + 0.25, 0.001),
+        poppedIn("#strip-real", at(STRIP_MOMENTS.realPage), "translateY(30px) scale(.97)"),
+        poppedIn("#strip-only", at(STRIP_MOMENTS.realPage) + 0.2),
+      );
     }
     if (sceneName === "search") {
       animations.push(poppedIn("#search-caption", at(0.05)));
       animations.push(poppedIn("#search-window", at(0.1), "translateY(40px) scale(.97)"));
-      animations.push(
-        ...sweepAnimations("search", at(1.8), SEARCH_WIDTH_PIXELS * SEARCH_PLACE.scale),
-      );
+      animations.push(...sweepAnimations("search", at(1.8), SEARCH_WIDTH_PIXELS * 0.9));
       animations.push(poppedIn("#search-sub", at(3.0)));
     }
     if (sceneName === "control") {
       animations.push(poppedIn("#control-caption", at(0.05)));
-      const clickSeconds = at(2.6);
+      const clickSeconds = at(2.2);
       pointerStops.push(
-        { at: at(1.0), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: false },
-        { at: at(1.1), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: true },
+        { at: at(0.8), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: false },
+        { at: at(0.9), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: true },
         {
           at: clickSeconds - 0.3,
           x: SWITCH_ON_STAGE.x + 16,
@@ -373,16 +548,13 @@ function animationsOf(cut: Cut): StageAnimation[] {
       animations.push(poppedIn("#control-sub", clickSeconds + 0.9));
     }
     if (sceneName === "close") {
-      animations.push(poppedIn("#close-icon", at(0.05), "scale(.3)"));
-      animations.push(slammedIn("#close-name", at(0.2)));
-      animations.push(poppedIn("#close-summary", at(0.8)));
-      animations.push(poppedIn("#close-line", at(1.4)));
-      animations.push(poppedIn("#close-shops", at(1.9)));
-      animations.push(poppedIn("#close-store", at(2.4)));
+      animations.push(...endCardAnimations(startSeconds, BRAND.detail !== null));
     }
   }
   animations.push(pointerPath("#pointer", pointerStops));
-  animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
+  if (pointerPressSeconds.length > 0) {
+    animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
+  }
   return animations;
 }
 
@@ -410,20 +582,17 @@ async function saveStills(cut: Cut, filming: Filming, stillsFolder: string): Pro
   });
 }
 
-if (TRAILER_MUSIC_PLAN.fixSeconds % beatSeconds !== 0) {
-  throw new Error("make-promo-videos: the fix must fall on a beat");
-}
-for (const cut of [TRAILER_CUT, SHORT_CUT]) {
+for (const cut of [TRAILER_CUT, SHORT_CUT, UPRIGHT_CUT]) {
+  const layout = cut.upright ? UPRIGHT_LAYOUT : WIDE_LAYOUT;
   const filming: Filming = {
-    stageHtml: STAGE_HTML,
+    stageHtml: stageHtmlOf(layout, cut.upright),
     animations: animationsOf(cut),
     totalSeconds: cut.totalSeconds,
     framesPerSecond: 30,
     scale: cut.scale,
     outputPath: join(STORE_FOLDER, cut.fileName),
-    ...(cut.withMusic && STILLS_FOLDER === undefined
-      ? { musicWav: promoMusicWav(TRAILER_MUSIC_PLAN) }
-      : {}),
+    ...(cut.upright ? { stage: uprightStageSize } : {}),
+    ...(STILLS_FOLDER === undefined ? { musicWav: promoMusicWav(musicPlanOf(cut)) } : {}),
   };
   if (STILLS_FOLDER !== undefined) {
     await saveStills(cut, filming, STILLS_FOLDER);
