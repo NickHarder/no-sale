@@ -36,6 +36,7 @@ okf_version: "0.2"
 * [design-review](design-review/index.md) - 6 concepts: Design Review, Review Report.
 * [references](references/index.md) - 1 concept: Reference.
 * [rules](rules/index.md) - 1 concept: Rule.
+* [store](store/index.md) - 1 concept: Store Listing.
 
 # History
 

@@ -37,6 +37,7 @@ import {
   slammedIn,
   stills,
 } from "./promo-stage.ts";
+import { familyFontFaceCss } from "./store-frames.ts";
 
 /** The repository's root, one folder above this tool, and where the videos go. */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..");
@@ -230,9 +231,10 @@ function sweepAnimations(
 }
 
 const STAGE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+  ${familyFontFaceCss(REPOSITORY_ROOT)}
   * { box-sizing: border-box; }
   body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: ${PAPER_COLOR};
-    color: ${INK_COLOR}; font-family: Inter, system-ui, sans-serif; }
+    color: ${INK_COLOR}; font-family: "Family Inter", sans-serif; }
   .scene { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: ${PAPER_COLOR}; }
   .at { position: absolute; }
   .centered { left: 0; right: 0; text-align: center; }
