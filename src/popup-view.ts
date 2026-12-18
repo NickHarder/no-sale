@@ -23,7 +23,7 @@ const ONE_DAY_MILLISECONDS = 24 * ONE_HOUR_MILLISECONDS;
 
 /** What the popup says when the switch cannot be read. */
 const UNREADABLE_SWITCH_TEXT =
-  "Couldn't read No Sale's setting. Pages are changed as before. Close this and open it again.";
+  "Couldn't read the setting, so pages are still changed. Reopen to retry.";
 
 /** Write a whole number of a unit, in the singular for one. */
 function unitText(amount: number, singularUnit: string): string {
@@ -56,10 +56,10 @@ export function offDurationText(offMilliseconds: number): string {
 /** Say how many pages No Sale has changed, or why it cannot. */
 function countText(pagesChangedCount: number | null): string {
   if (pagesChangedCount === null) {
-    return "Count not available.";
+    return "Count unavailable.";
   }
   if (pagesChangedCount === 0) {
-    return "No pages changed yet. No Sale works on amazon.com.";
+    return "No pages changed yet.";
   }
   return `${unitText(pagesChangedCount, "page")} changed`;
 }

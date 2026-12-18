@@ -4,7 +4,7 @@ title: "No Sale: the key metrics"
 description: The north star, drivers and guardrails that say whether No Sale keeps the saving out of the owner's decisions, each read on the owner's machine, in the gate or in the store, none measured yet.
 tags: [metrics, product]
 status: draft
-generated: { by: claude-code/2.1.340, at: 2026-12-09T21:59:01Z }
+generated: { by: claude-code/2.1.340, at: 2026-12-13T03:38:04Z }
 sources:
   - id: plan
     resource: /PLAN.md
@@ -92,7 +92,9 @@ a higher target from the first two values.
   matched:[^architecture] an Amazon product page with a sale from phase 1, with its deal badges
   and timers from phase 3, and from phase 4, recommended, a search page whose cards carried
   framing, the card rules being asked as the product page's are. A page with no sale does not
-  move it.
+  move it, nor does a product page whose only framing is in its carousels: their rules hide other
+  products' savings and are not asked (the architecture's DV-09, 2026-12-13; a call made for the
+  owner, open for their word).
 - **Unit and window:** page loads changed, summed over a window of 14 days. Not distinct products
   and not decisions: a reload counts again, two tabs loading at once can lose one, and a page whose
   only framing is in the closed "Used" row counts, as the architecture's blind spots
@@ -112,8 +114,10 @@ a higher target from the first two values.
   removed, or no longer matching Amazon's pages, not a quiet week.
 - **What gaming it looks like, and the guardrail against that:** reloads and reopened tabs; rules
   widened until they match pages with no sale, counted with no saving hidden; a script that hides
-  the framing after load, counting a page whose saving was read first. EV-03 and EV-05 fail a rule
-  that matches the page with no sale, or a count that moves on it; GR-03 fails framing on screen at
+  the framing after load, counting a page whose saving was read first. EV-03 fails a rule that
+  matches the product's own part of the page with no sale, or anything there outside its
+  carousels; the rules' NS-01 test fails a carousel rule that counts a page, and EV-05 a count that
+  moves on that page; GR-03 fails framing on screen at
   the first paint; and DR-01 is read beside it, since a count that rises while nothing is ever left
   unbought counts pages, not decisions. Reloads stay unguarded: the owner is the only reader and
   the target is a floor, as the architecture accepted.[^architecture]

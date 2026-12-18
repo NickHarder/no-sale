@@ -50,10 +50,7 @@ export function searchCountsText(
     return null;
   }
   const searchesText = searchesCount === 1 ? "1 search" : `${searchesCount} searches`;
-  const pagesText =
-    productPagesFromSearchCount === 1
-      ? "1 product page"
-      : `${productPagesFromSearchCount} product pages`;
-  const fromWhat = searchesCount === 1 ? "one" : "them";
-  return `${searchesText}, ${pagesText} opened from ${fromWhat}`;
+  const productsText =
+    productPagesFromSearchCount === 1 ? "1 product" : `${productPagesFromSearchCount} products`;
+  return `${searchesText}, ${productsText} opened`;
 }
