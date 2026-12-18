@@ -1,7 +1,10 @@
 /**
- * Draw the Chrome Web Store images into `store/images/` from the real, built extension: five
- * 1280x800 screenshots (a product page without and with No Sale, search results with it, the
- * popup, the popup switched off, and the privacy promise), the 440x280 small promo tile and the 1400x560 marquee tile. The shop pages are the
+ * Draw the Chrome Web Store images into `store/images/` from the real, built extension, in the
+ * family's shared frames (`tools/store-frames.ts`, the same file in Plot Armor and Plainlink) and
+ * in the brand guide's order: (1) the effect, search results with one price each; (2) a product
+ * page without and with No Sale; (3) the popup, close up; (4) control, the popup switched off
+ * beside the page with its labels back; (5) privacy, the closing line over the welcome page. Then
+ * the 440x280 small promo tile and the 1400x560 marquee tile, name and icon only. The shop pages are the
  * made-up `store/demo-product.html` and `store/demo-search.html`, served at amazon.com addresses so
  * the extension acts on them (Amazon's rules are the fullest, so the demo pages copy its markup);
  * every other request is refused, so nothing reaches Amazon. The look
@@ -18,6 +21,21 @@ import { type BrowserContext, chromium, type Page } from "playwright";
 import { PAGES_CHANGED_COUNT_KEY } from "../src/pages-changed-count.ts";
 import { PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY, SEARCHES_COUNT_KEY } from "../src/search-counts.ts";
 import { DEFAULT_SWITCH_STATE, SWITCH_STATE_KEY, turnedOff } from "../src/settings.ts";
+import { SHOP_DISPLAY_NAMES, SHOPS } from "../src/shops.ts";
+import {
+  beforeAfterPictures,
+  cardPicture,
+  type FamilyMember,
+  familyClosingLine,
+  familyFontFaceCss,
+  marqueeTilePage,
+  marqueeTileSizeInPixels,
+  pictureAreaHeightInPixels,
+  screenshotPage,
+  screenshotSizeInPixels,
+  smallTilePage,
+  smallTileSizeInPixels,
+} from "./store-frames.ts";
 
 /** The repository's root, one folder above this tool. */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..");
@@ -29,13 +47,11 @@ const BUILT_EXTENSION_FOLDER = join(REPOSITORY_ROOT, "dist");
 const STORE_FOLDER = join(REPOSITORY_ROOT, "store");
 const STORE_IMAGES_FOLDER = join(STORE_FOLDER, "images");
 
-/** The family's paper and ink, and No Sale's deep accent, as in `src/icons/icon.svg`. */
-const PAPER_COLOR = "#f5f1e8";
-const INK_COLOR = "#1f2430";
+/** No Sale's deep accent, as in `src/icons/icon.svg`. */
 const ACCENT_COLOR = "#a33b27";
 
-/** The line every listing of the family closes on. */
-const CLOSING_LINE = "Nothing leaves your browser.";
+/** The popup's width in CSS pixels (`src/popup.html`). */
+const POPUP_WIDTH_PIXELS = 320;
 
 /** The demo pages, and the addresses they are served at. */
 const DEMO_PRODUCT_ADDRESS = "https://www.amazon.com/dp/B0DEMO0001";
@@ -51,11 +67,6 @@ const POPUP_DEMO_COUNTS = {
   [SEARCHES_COUNT_KEY]: 12,
   [PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY]: 30,
 };
-
-/** Sizes the store asks for, in pixels. */
-const SCREENSHOT_SIZE = { width: 1280, height: 800 };
-const SMALL_TILE_SIZE = { width: 440, height: 280 };
-const MARQUEE_TILE_SIZE = { width: 1400, height: 560 };
 
 /** Pictures inside a frame are taken at twice their size, so they stay sharp when framed. */
 const PICTURE_SCALE_FACTOR = 2;
@@ -157,7 +168,7 @@ async function pictureOfPopup(
   isSwitchedOff = false,
 ): Promise<Buffer> {
   const page = await context.newPage();
-  await page.setViewportSize({ width: 288, height: 600 });
+  await page.setViewportSize({ width: POPUP_WIDTH_PIXELS, height: 600 });
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   const offSwitch = isSwitchedOff
     ? {
@@ -174,8 +185,23 @@ async function pictureOfPopup(
   await page.waitForFunction(() => document.querySelector("#count")?.textContent !== "");
   const bodyHeightPixels = await page.evaluate(() => document.body.scrollHeight);
   const picture = await page.screenshot({
-    clip: { x: 0, y: 0, width: 288, height: bodyHeightPixels },
+    clip: { x: 0, y: 0, width: POPUP_WIDTH_PIXELS, height: bodyHeightPixels },
   });
+  await page.close();
+  return picture;
+}
+
+/** Open one of the extension's own pages and take it, as a PNG. */
+async function pictureOfExtensionPage(
+  context: BrowserContext,
+  extensionId: string,
+  pageFile: string,
+): Promise<Buffer> {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 720, height: 560 });
+  await page.goto(`chrome-extension://${extensionId}/${pageFile}`);
+  await page.waitForTimeout(300);
+  const picture = await page.screenshot();
   await page.close();
   return picture;
 }
@@ -185,32 +211,15 @@ function dataAddressOf(pngBytes: Buffer): string {
   return `data:image/png;base64,${pngBytes.toString("base64")}`;
 }
 
-/** The style every image shares. */
-const SHARED_STYLE = `
-  html, body { margin: 0; }
-  body { background: ${PAPER_COLOR}; color: ${INK_COLOR}; font-family: Inter, system-ui, sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    box-sizing: border-box; overflow: hidden; }
-  .caption { font-size: 40px; font-weight: 750; letter-spacing: -0.5px; text-align: center; }
-  .note { font-size: 22px; font-weight: 500; opacity: .8; text-align: center; }
-  .shot { border-radius: 12px; box-shadow: 0 14px 40px rgba(31, 36, 48, .16); background: #fff; display: block; }
-  .pair { display: flex; gap: 36px; align-items: flex-start; }
-  .label { display: inline-block; font-size: 18px; font-weight: 700; color: #fff; border-radius: 8px;
-    padding: 6px 14px; margin-bottom: 12px; }
-`;
-
-/** Draw one page of HTML at a size and return it as a PNG, at one device pixel per CSS pixel. */
+/** Draw one page of HTML at a size and return it as a PNG, once its pinned font has loaded. */
 async function drawImage(
   page: Page,
-  size: { width: number; height: number },
-  bodyHtml: string,
+  size: { readonly width: number; readonly height: number },
+  pageHtml: string,
 ): Promise<Buffer> {
   await page.setViewportSize(size);
-  await page.setContent(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><style>${SHARED_STYLE}
-      body { width: ${size.width}px; height: ${size.height}px; }</style><body>${bodyHtml}</body></html>`,
-  );
-  await page.waitForLoadState("load");
+  await page.setContent(pageHtml);
+  await page.evaluate(() => document.fonts.ready);
   const image = await page.screenshot();
   return image;
 }
@@ -234,7 +243,7 @@ async function main(): Promise<void> {
   const productWithoutPicture = await pictureOfDemoPage(
     plainContext,
     DEMO_PRODUCT_ADDRESS,
-    { width: 960, height: 600 },
+    { width: 720, height: 600 },
     PRODUCT_SELECTOR,
   );
   await plainContext.close();
@@ -244,7 +253,7 @@ async function main(): Promise<void> {
   const productWithPicture = await pictureOfDemoPage(
     extensionContext,
     DEMO_PRODUCT_ADDRESS,
-    { width: 960, height: 600 },
+    { width: 720, height: 600 },
     PRODUCT_SELECTOR,
   );
   const searchWithPicture = await pictureOfDemoPage(
@@ -255,105 +264,115 @@ async function main(): Promise<void> {
   );
   const popupPicture = await pictureOfPopup(extensionContext, extensionId);
   const offPopupPicture = await pictureOfPopup(extensionContext, extensionId, true);
+
+  const welcomePicture = await pictureOfExtensionPage(
+    extensionContext,
+    extensionId,
+    "welcome.html",
+  );
   await extensionContext.close();
 
   const drawingBrowser = await chromium.launch();
   const drawingPage = await drawingBrowser.newPage({ deviceScaleFactor: 1 });
   const iconSvgText = readFileSync(join(REPOSITORY_ROOT, "src/icons/icon.svg"), "utf8");
   const iconAddress = `data:image/svg+xml;base64,${Buffer.from(iconSvgText).toString("base64")}`;
+  const noSale: FamilyMember = {
+    name: "No Sale",
+    deepAccent: ACCENT_COLOR,
+    iconDataUrl: iconAddress,
+  };
+  const fontFaceCss = familyFontFaceCss(REPOSITORY_ROOT);
+  const shopNames = SHOPS.map((shop) => SHOP_DISPLAY_NAMES[shop]);
+  const shopList = `${shopNames.slice(0, -1).join(", ")} and ${shopNames.at(-1) ?? ""}`;
+  const popupHeightPixels = pictureAreaHeightInPixels.headlineOnly;
 
   writeStoreImage(
-    "screenshot-1-before-after.png",
+    "screenshot-1-effect.png",
     await drawImage(
       drawingPage,
-      SCREENSHOT_SIZE,
-      `<div class="caption" style="margin-bottom:34px">See the price, not the discount.</div>
-      <div class="pair">
-        <div><span class="label" style="background:#8a8f98">Without No Sale</span>
-          <img class="shot" src="${dataAddressOf(productWithoutPicture)}" style="width:560px"></div>
-        <div><span class="label" style="background:${ACCENT_COLOR}">With No Sale</span>
-          <img class="shot" src="${dataAddressOf(productWithPicture)}" style="width:560px"></div>
-      </div>`,
+      screenshotSizeInPixels,
+      screenshotPage(
+        fontFaceCss,
+        "See one price on every result.",
+        `On ${shopList}.`,
+        cardPicture(dataAddressOf(searchWithPicture), 1120, pictureAreaHeightInPixels.withSubline),
+      ),
     ),
   );
   writeStoreImage(
-    "screenshot-2-search.png",
+    "screenshot-2-before-after.png",
     await drawImage(
       drawingPage,
-      SCREENSHOT_SIZE,
-      `<div class="caption">Search results show one price each.</div>
-      <div class="note" style="margin:10px 0 28px">On Amazon, Walmart, Target, Best Buy, eBay and Etsy.</div>
-      <img class="shot" src="${dataAddressOf(searchWithPicture)}" style="width:1120px">`,
+      screenshotSizeInPixels,
+      screenshotPage(
+        fontFaceCss,
+        "Judge the price on its own.",
+        "The “was” price, the savings and the deal badge go. The price stays.",
+        beforeAfterPictures(
+          noSale,
+          dataAddressOf(productWithoutPicture),
+          dataAddressOf(productWithPicture),
+          pictureAreaHeightInPixels.withSubline,
+        ),
+      ),
     ),
   );
   writeStoreImage(
     "screenshot-3-popup.png",
     await drawImage(
       drawingPage,
-      SCREENSHOT_SIZE,
-      `<div style="display:flex;align-items:center;gap:80px">
-        <img class="shot" src="${dataAddressOf(popupPicture)}" style="width:432px">
-        <div style="max-width:520px;text-align:left">
-          <div class="caption" style="text-align:left">One switch.</div>
-          <div class="note" style="text-align:left;margin-top:16px">Turn it off to see the discount
-            again. ${CLOSING_LINE}</div>
-        </div>
-      </div>`,
+      screenshotSizeInPixels,
+      screenshotPage(
+        fontFaceCss,
+        "Keep one switch in your toolbar.",
+        null,
+        cardPicture(dataAddressOf(popupPicture), POPUP_WIDTH_PIXELS * 1.9, popupHeightPixels),
+      ),
     ),
   );
   writeStoreImage(
-    "screenshot-4-switched-off.png",
+    "screenshot-4-control.png",
     await drawImage(
       drawingPage,
-      SCREENSHOT_SIZE,
-      `<div style="display:flex;align-items:center;gap:80px">
-        <div style="max-width:520px;text-align:left">
-          <div class="caption" style="text-align:left">Off when you want it.</div>
-          <div class="note" style="text-align:left;margin-top:16px">Open shop tabs change at once,
-            the toolbar icon says “off”, and the popup says for how long.</div>
-        </div>
-        <img class="shot" src="${dataAddressOf(offPopupPicture)}" style="width:432px">
-      </div>`,
+      screenshotSizeInPixels,
+      screenshotPage(
+        fontFaceCss,
+        "Switch it off to see the labels.",
+        "Open shop tabs change at once, and the icon says “off”.",
+        `<div style="display:flex;gap:36px;align-items:center">
+          ${cardPicture(dataAddressOf(offPopupPicture), POPUP_WIDTH_PIXELS * 1.5, pictureAreaHeightInPixels.withSubline)}
+          ${cardPicture(dataAddressOf(productWithoutPicture), 640, pictureAreaHeightInPixels.withSubline)}
+        </div>`,
+      ),
     ),
   );
   writeStoreImage(
     "screenshot-5-privacy.png",
     await drawImage(
       drawingPage,
-      SCREENSHOT_SIZE,
-      `<img src="${iconAddress}" width="160" height="160" alt="">
-      <div class="caption" style="font-size:56px;margin-top:36px">${CLOSING_LINE}</div>
-      <div class="note" style="margin-top:20px;max-width:760px;line-height:1.5">No account, no
-        analytics, no server. No Sale runs only on the six shops it works on and keeps a switch and a
-        few counts on your computer.</div>`,
+      screenshotSizeInPixels,
+      screenshotPage(
+        fontFaceCss,
+        familyClosingLine,
+        "No account, no analytics, no server.",
+        cardPicture(dataAddressOf(welcomePicture), 1000, pictureAreaHeightInPixels.withSubline),
+      ),
     ),
   );
   writeStoreImage(
     "promo-tile-440x280.png",
-    await drawImage(
-      drawingPage,
-      SMALL_TILE_SIZE,
-      `<div style="display:flex;align-items:center;gap:22px;padding:0 34px">
-        <img src="${iconAddress}" width="104" height="104" alt="">
-        <div><div style="font-size:38px;font-weight:800">No Sale</div>
-          <div style="font-size:17px;font-weight:500;line-height:1.4;margin-top:8px">Shop prices, without
-            the discount. ${CLOSING_LINE}</div></div>
-      </div>`,
-    ),
+    await drawImage(drawingPage, smallTileSizeInPixels, smallTilePage(fontFaceCss, noSale)),
   );
   writeStoreImage(
     "marquee-tile-1400x560.png",
     await drawImage(
       drawingPage,
-      MARQUEE_TILE_SIZE,
-      `<div style="display:flex;align-items:center;gap:56px;padding:0 72px">
-        <img src="${iconAddress}" width="200" height="200" alt="">
-        <div style="max-width:520px"><div style="font-size:64px;font-weight:800">No Sale</div>
-          <div style="font-size:26px;font-weight:500;line-height:1.4;margin-top:12px">Judge the price,
-            not the discount. ${CLOSING_LINE}</div></div>
-        <img class="shot" src="${dataAddressOf(productWithPicture)}" style="width:520px;margin-left:24px">
-      </div>
-      <div style="position:absolute;left:0;right:0;bottom:0;height:10px;background:${ACCENT_COLOR}"></div>`,
+      marqueeTileSizeInPixels,
+      marqueeTilePage(
+        fontFaceCss,
+        noSale,
+        cardPicture(dataAddressOf(productWithPicture), 700, 420),
+      ),
     ),
   );
   await drawingBrowser.close();
