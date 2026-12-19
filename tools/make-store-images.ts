@@ -328,7 +328,7 @@ async function main(): Promise<void> {
       screenshotPage(
         fontFaceCss,
         "Same bag. Same price. No pitch.",
-        "The “was” price, the % off and the deal badge go. The price stays.",
+        "The “was” price, % off and deal badge go. A cheaper seller gets a plain line.",
         beforeAfterPictures(
           noSale,
           dataAddressOf(productWithoutPicture),

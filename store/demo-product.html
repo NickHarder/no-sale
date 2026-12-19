@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-  A made-up product page for the store images: Amazon's markup for the price block and the deal
-  badge, which No Sale's stylesheet reads, around a plain page with no shop's look, name or mark.
+  A made-up product page for the store images: Amazon's markup for the price block, the deal
+  badge and the other sellers' link, which No Sale reads, around a plain page with no shop's look, name or mark.
   tools/make-store-images.ts serves it at an amazon.com address so the real extension acts on it.
 -->
 <html lang="en">
@@ -22,9 +22,13 @@
       .priceToPay { font-size: 34px; font-weight: 500; }
       .basisPrice { flex-basis: 100%; color: #59636e; font-size: 14px; }
       .a-text-price[data-a-strike="true"] { text-decoration: line-through; }
-      .details { margin-top: 18px; color: #3d444d; max-width: 460px; }
+      .details { margin-top: 10px; color: #3d444d; max-width: 460px; }
       .details li { margin: 4px 0; }
-      .buy { margin-top: 20px; display: inline-block; background: #2b2f36; color: #fff; padding: 10px 26px; border-radius: 20px; font-weight: 600; }
+      .a-offscreen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .offers { margin-top: 6px; font-size: 14px; }
+      #ppd { flex: 0 1 470px; min-width: 0; }
+      .offers a { color: #0f6b8f; text-decoration: none; }
+      .buy { margin-top: 14px; display: inline-block; background: #2b2f36; color: #fff; padding: 10px 26px; border-radius: 20px; font-weight: 600; }
     </style>
   </head>
   <body>
@@ -46,10 +50,13 @@
         </div>
         <div id="corePriceDisplay_desktop_feature_div">
           <span class="savingsPercentage">-38%</span>
-          <span class="a-price priceToPay">$49.99</span>
+          <span class="a-price priceToPay"><span class="a-offscreen">$49.99</span><span aria-hidden="true">$49.99</span></span>
           <div class="basisPrice">
             Typical price: <span class="a-price a-text-price" data-a-strike="true">$79.99</span>
           </div>
+        </div>
+        <div class="offers">
+          <a id="aod-ingress-link" class="a-link-normal" href="/gp/offer-listing/B0DEMO0001/ref=dp_olp_NEW_mbc?ie=UTF8&amp;condition=NEW" role="button"><span class="a-color-base">New (3) from</span> <span class="a-price"><span class="a-offscreen">$44.49</span><span aria-hidden="true">$44.49</span></span> <span class="a-color-base">&amp; <strong>FREE Shipping</strong>.</span></a>
         </div>
         <ul class="details">
           <li>Padded laptop sleeve, fits 15 inches</li>
