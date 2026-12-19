@@ -665,3 +665,51 @@ describe("the choice about pressure lines, end to end", () => {
     }
   });
 });
+
+describe("a cheaper new offer from another seller, end to end", () => {
+  it("says so under the price, follows the offers as they change, and goes when switched off", async () => {
+    const productPage = savedPages().find(
+      (savedPage) => savedPage.fileName === "implausible-typical-price.html",
+    );
+    expect(productPage, "the saved page with a New-only offers box").toBeDefined();
+    if (productPage === undefined) {
+      return;
+    }
+    const context = await openChromium(true);
+    try {
+      const page = await context.newPage();
+      await page.goto(productPage.address, { waitUntil: "load" });
+      const lineText = (): Promise<string | null> =>
+        page.evaluate(() => {
+          const line = document.getElementById("no-sale-other-offer");
+          return line?.checkVisibility() === true ? (line.textContent ?? "") : null;
+        });
+      expect(await lineText(), "no line while every other offer is dearer").toBeNull();
+
+      await page.evaluate(() => {
+        const spokenPrice = document.querySelector("#aod-ingress-link .a-price .a-offscreen");
+        if (spokenPrice !== null) {
+          spokenPrice.textContent = "$9.99";
+        }
+      });
+      await expect
+        .poll(lineText, { message: "the line once Amazon redraws a cheaper offer" })
+        .toMatch(
+          /^No Sale: Another seller has this new for \$[\d.]+ less, with free shipping\. See offers$/,
+        );
+      const linePlace = await page.evaluate(
+        () => document.getElementById("no-sale-other-offer")?.previousElementSibling?.id,
+      );
+      expect(linePlace).toBe("corePriceDisplay_desktop_feature_div");
+
+      await evaluateInExtensionWorld(
+        context,
+        page,
+        "chrome.storage.local.set({ noSaleSwitch: { isOn: false, scope: 'every-shop', offSinceMilliseconds: 1, timesTurnedOff: 1, longestOffMilliseconds: 0 } })",
+      );
+      await expect.poll(lineText, { message: "the line once switched off" }).toBeNull();
+    } finally {
+      await context.close();
+    }
+  });
+});
