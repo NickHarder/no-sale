@@ -15,9 +15,12 @@
  * money amount in it. Delivery cut-offs ("Order within 3 hrs 20 mins") stay: they say when the
  * parcel comes, which the shopper needs.
  *
- * The content script marks what it finds with `URGENCY_ATTRIBUTE`; the shop's stylesheet hides what
- * is marked while the switch is on (`URGENCY_RULE`).
+ * The content script marks what it finds with `URGENCY_ATTRIBUTE`, its value the line's kind; the
+ * shop's stylesheet hides what is marked while the switch is on (`URGENCY_RULE`, and
+ * `LOW_STOCK_RULE` for low stock), unless the shopper chose in the popup to keep those lines
+ * (`pressure-settings.ts`).
  */
+import { KEEP_LOW_STOCK_ATTRIBUTE, KEEP_PRESSURE_ATTRIBUTE } from "./pressure-settings.ts";
 import { type SaleFramingRule, SWITCHED_OFF_ATTRIBUTE } from "./sale-framing-rules.ts";
 
 /** The mark the content script puts on a line it found to be pressure. */
@@ -84,12 +87,23 @@ const ACTIONABLE_SELECTOR = "a, button, input, select, textarea, [role='button']
 /** Money in a line: a line that names a price is about the price, and stays. */
 const MONEY_PATTERN = /[$€£¥]\s?\d|\d\s?[$€£¥]|\bUS ?\$/;
 
-/** The stylesheet rule that hides what the content script marked, on every shop. */
+/** The start of both pressure rules: switched on, and pressure lines not all kept. */
+const WHILE_HIDING_PRESSURE = `html:not([${SWITCHED_OFF_ATTRIBUTE}]):not([${KEEP_PRESSURE_ATTRIBUTE}])`;
+
+/** The stylesheet rule that hides the pressure lines the content script marked, but low stock. */
 export const URGENCY_RULE: SaleFramingRule = {
   name: "marked-urgency",
-  selector: `html:not([${SWITCHED_OFF_ATTRIBUTE}]) [${URGENCY_ATTRIBUTE}]`,
+  selector: `${WHILE_HIDING_PRESSURE} [${URGENCY_ATTRIBUTE}]:not([${URGENCY_ATTRIBUTE}='low-stock'])`,
   reason:
-    "A pressure line (low stock, recent buyers, carts, watchers, countdowns), marked by the content script.",
+    "A pressure line (recent buyers, carts, watchers, countdowns), marked by the content script.",
+  countsThePage: true,
+};
+
+/** The stylesheet rule that hides the low-stock lines the content script marked. */
+export const LOW_STOCK_RULE: SaleFramingRule = {
+  name: "marked-low-stock",
+  selector: `${WHILE_HIDING_PRESSURE}:not([${KEEP_LOW_STOCK_ATTRIBUTE}]) [${URGENCY_ATTRIBUTE}='low-stock']`,
+  reason: 'A low-stock line ("Only 3 left in stock - order soon"), marked by the content script.',
   countsThePage: true,
 };
 
@@ -119,25 +133,29 @@ function wordsOf(element: Element): string {
  *
  * @param root - The page, or an element added to it.
  * @param pricePaidSelector - The shop's price paid, which is never hidden.
- * @returns The elements to mark.
+ * @returns The elements to mark, each with its line's kind.
  */
-export function urgencyElements(root: ParentNode, pricePaidSelector: string): Element[] {
+export function urgencyElements(
+  root: ParentNode,
+  pricePaidSelector: string,
+): { readonly element: Element; readonly kind: string }[] {
   const rootMatches = root instanceof Element && root.matches(CANDIDATE_SELECTOR) ? [root] : [];
   const candidates = [...rootMatches, ...Array.from(root.querySelectorAll(CANDIDATE_SELECTOR))];
-  const found = candidates.filter((candidate) => {
+  const found = candidates.flatMap((candidate) => {
     const textLength = candidate.textContent?.length ?? 0;
     if (textLength === 0 || textLength > LONGEST_LINE_CHARACTERS * 3) {
-      return false;
+      return [];
     }
-    if (urgencyKindOf(wordsOf(candidate)) === null) {
-      return false;
+    const kind = urgencyKindOf(wordsOf(candidate));
+    if (kind === null) {
+      return [];
     }
     const isSafeToHide =
       !candidate.matches(pricePaidSelector) &&
       candidate.querySelector(pricePaidSelector) === null &&
       candidate.querySelector(ACTIONABLE_SELECTOR) === null &&
       candidate.closest(ACTIONABLE_SELECTOR) === null;
-    return isSafeToHide;
+    return isSafeToHide ? [{ element: candidate, kind }] : [];
   });
   return found;
 }

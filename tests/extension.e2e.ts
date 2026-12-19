@@ -629,3 +629,39 @@ describe("the shops beside Amazon, end to end", () => {
     }
   });
 });
+
+describe("the choice about pressure lines, end to end", () => {
+  it("hides low stock by default, and shows it at once when the popup keeps it", async () => {
+    const context = await openChromium(true);
+    try {
+      const pressurePageAddress = "https://www.walmart.com/ip/pressure-lines/100001";
+      await context.route(pressurePageAddress, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: `<!doctype html><html><head><title>Pressure</title></head><body>
+            <span id="low">Only 1 left in stock</span>
+            <span id="bought">1K+ bought in past month</span></body></html>`,
+        }),
+      );
+      const shopPage = await context.newPage();
+      await shopPage.goto(pressurePageAddress, { waitUntil: "load" });
+      const isShown = (elementId: string): Promise<boolean> =>
+        shopPage.evaluate(
+          (id) => document.getElementById(id)?.checkVisibility() === true,
+          elementId,
+        );
+      await expect.poll(() => isShown("low")).toBe(false);
+      await expect.poll(() => isShown("bought")).toBe(false);
+      const extensionId = await evaluateInExtensionWorld(context, shopPage, "chrome.runtime.id");
+      const popupPage = await context.newPage();
+      await popupPage.goto(`chrome-extension://${String(extensionId)}/popup.html`);
+      await popupPage.getByLabel("Hide “Only 3 left” too").uncheck();
+      await shopPage.bringToFront();
+      await expect.poll(() => isShown("low")).toBe(true);
+      expect(await isShown("bought")).toBe(false);
+    } finally {
+      await context.close();
+    }
+  });
+});

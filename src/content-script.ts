@@ -12,6 +12,8 @@
  * 3. While the page is open, it follows the switch: turned off or on from the popup, the mark is put
  *    on or taken off at once, so an open tab shows the change without a reload. A page turned on
  *    this way is not counted; it was not loaded with No Sale on.
+ *    It also puts the shopper's choice about pressure lines on the page (`pressure-settings.ts`)
+ *    and follows it the same way.
  * 4. On every shop, it reads the words of short lines of text and marks the pressure among them
  *    ("Only 3 left in stock", "1K+ bought in past month", "In 20+ carts"; `urgency-rules.ts`),
  *    once the page is parsed and then as cards arrive; the stylesheet hides what is marked.
@@ -32,6 +34,11 @@ import {
   textFramingElements,
 } from "./other-shops-rules.ts";
 import { PAGES_CHANGED_COUNT_KEY, pagesChangedCountFrom } from "./pages-changed-count.ts";
+import {
+  markPressureChoice,
+  PRESSURE_SETTINGS_KEY,
+  pressureSettingsFrom,
+} from "./pressure-settings.ts";
 import { pageHasSaleFraming, SWITCHED_OFF_ATTRIBUTE } from "./sale-framing-rules.ts";
 import {
   PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY,
@@ -69,7 +76,7 @@ const PAGE_SHOP = currentShop();
 function markTextFraming(root: ParentNode): boolean {
   const pressureLines = urgencyElements(root, pricePaidSelectorForShop(PAGE_SHOP));
   for (const pressureLine of pressureLines) {
-    pressureLine.setAttribute(URGENCY_ATTRIBUTE, "");
+    pressureLine.element.setAttribute(URGENCY_ATTRIBUTE, pressureLine.kind);
   }
   if (PAGE_SHOP === "amazon") {
     return pressureLines.length > 0;
@@ -165,8 +172,15 @@ function markThePage(switchState: SwitchState | null): void {
 /** Follow the switch while the page is open, so a turn applies to open tabs at once. */
 function followTheSwitch(): void {
   chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") {
+      return;
+    }
+    const pressureChange = changes[PRESSURE_SETTINGS_KEY];
+    if (pressureChange !== undefined) {
+      markPressureChoice(document.documentElement, pressureSettingsFrom(pressureChange.newValue));
+    }
     const switchChange = changes[SWITCH_STATE_KEY];
-    if (areaName !== "local" || switchChange === undefined) {
+    if (switchChange === undefined) {
       return;
     }
     markThePage(switchStateFrom(switchChange.newValue));
@@ -178,9 +192,10 @@ function followTheSwitch(): void {
  * text framing and keep marking as cards arrive, and count the page when the switch is on.
  */
 async function applyTheSwitch(): Promise<void> {
-  const stored = await chrome.storage.local.get(SWITCH_STATE_KEY);
+  const stored = await chrome.storage.local.get([SWITCH_STATE_KEY, PRESSURE_SETTINGS_KEY]);
   const switchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
   markThePage(switchState);
+  markPressureChoice(document.documentElement, pressureSettingsFrom(stored[PRESSURE_SETTINGS_KEY]));
   await whenPageIsParsed();
   const hasMarkedFraming = markTextFraming(document);
   markTextFramingAsCardsArrive();

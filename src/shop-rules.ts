@@ -10,7 +10,7 @@ import {
 } from "./other-shops-rules.ts";
 import { SALE_FRAMING_RULES, type SaleFramingRule } from "./sale-framing-rules.ts";
 import type { Shop } from "./shops.ts";
-import { URGENCY_RULE } from "./urgency-rules.ts";
+import { LOW_STOCK_RULE, URGENCY_RULE } from "./urgency-rules.ts";
 
 /**
  * Return the rules a shop's stylesheet is written from. Every shop hides the pressure lines the
@@ -22,10 +22,15 @@ import { URGENCY_RULE } from "./urgency-rules.ts";
  */
 export function stylesheetRulesForShop(shop: Shop): readonly SaleFramingRule[] {
   if (shop === "amazon") {
-    const amazonRules = [...SALE_FRAMING_RULES, URGENCY_RULE];
+    const amazonRules = [...SALE_FRAMING_RULES, URGENCY_RULE, LOW_STOCK_RULE];
     return amazonRules;
   }
-  const shopRules = [...OTHER_SHOPS_RULES[shop].stylesheetRules, MARKED_FRAMING_RULE, URGENCY_RULE];
+  const shopRules = [
+    ...OTHER_SHOPS_RULES[shop].stylesheetRules,
+    MARKED_FRAMING_RULE,
+    URGENCY_RULE,
+    LOW_STOCK_RULE,
+  ];
   return shopRules;
 }
 
