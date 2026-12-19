@@ -45,6 +45,7 @@ import {
   type StageAnimation,
   sceneShown,
   shownBetween,
+  shownOnCut,
   slammedIn,
   stageSize,
   stills,
@@ -519,13 +520,13 @@ function animationsOf(cut: Cut): StageAnimation[] {
       );
     }
     if (sceneName === "search") {
-      animations.push(poppedIn("#search-caption", at(0.05)));
-      animations.push(poppedIn("#search-window", at(0.1), "translateY(40px) scale(.97)"));
+      animations.push(shownOnCut("#search-caption", at(0)));
+      animations.push(shownOnCut("#search-window", at(0)));
       animations.push(...sweepAnimations("search", at(1.8), SEARCH_WIDTH_PIXELS * 0.9));
       animations.push(poppedIn("#search-sub", at(3.0)));
     }
     if (sceneName === "control") {
-      animations.push(poppedIn("#control-caption", at(0.05)));
+      animations.push(shownOnCut("#control-caption", at(0)));
       const clickSeconds = at(2.2);
       pointerStops.push(
         { at: at(0.8), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: false },
