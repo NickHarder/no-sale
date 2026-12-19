@@ -56,7 +56,7 @@ No Sale runs only on the six shops' pages. It reads a page's badges inside your 
 deal badge from a best-seller one, and keeps a switch and three counts in your browser's own
 storage. It has no account, no analytics and no server. Nothing leaves your browser.
 
-No Sale is a Small Print extension: the web, minus the catch.
+No Sale is an extension by Nick Harder: the web, minus the catch.
 
 # Privacy practices tab
 

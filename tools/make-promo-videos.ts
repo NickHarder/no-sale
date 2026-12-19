@@ -5,9 +5,10 @@
  * first frame, the subtract stroke and its sting, the shared end card):
  *
  * - `promo-trailer.mp4`: 40 seconds, 1920x1080, with music (`tools/promo-music.ts`), for the
- *   listing's YouTube video: a price dressed as a deal ("Good deal?"); who set the "was" price;
- *   the research on what a "was" price does to what shoppers pay; the subtract, which sweeps the
- *   badge, the percentage, the "was" price and the countdown away; one price, and the question
+ *   listing's YouTube video: a price dressed as a deal ("Good deal?", "The discount makes it feel
+ *   like one."); the research on what a "was" price does to what shoppers pay, slow enough to
+ *   read; the subtract, whose blade cuts the badge, the percentage, the "was" price and the
+ *   countdown in two and lets the halves fall; one price, and the question
  *   that is left ("Is it worth $49.99 to you?") on the real extension's page; search results in
  *   six shops; the switch; the end card.
  * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the deal, the
@@ -126,10 +127,10 @@ const TRAILER_CUT: Cut = {
   scale: 1.5,
   sceneSeconds: {
     deal: [0, 7],
-    proof: [7, 11],
-    strip: [11, 20],
-    search: [20, 27],
-    control: [27, 33],
+    proof: [7, 15],
+    strip: [15, 23],
+    search: [23, 28],
+    control: [28, 33],
     close: [33, 40],
   },
 };
@@ -152,7 +153,7 @@ const UPRIGHT_CUT: Cut = {
 };
 
 /** The deal scene's moments, in seconds from its start in the trailer. */
-const DEAL_MOMENTS = { question: 0.05, ring: 2.0, who: 2.0, answer: 3.6 } as const;
+const DEAL_MOMENTS = { question: 0.05, ring: 2.8, feel: 2.8 } as const;
 /** The strip scene's moments: the subtract, the question, the real page. */
 const STRIP_MOMENTS = { subtract: 0.5, question: 1.9, realPage: 5.0 } as const;
 
@@ -392,9 +393,8 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
 
   <div class="scene" id="deal">
     ${caption("deal-question", "Good deal?")}
-    ${caption("deal-who", "Who said it was $79.99?")}
+    ${caption("deal-feel", "The discount makes it feel like one.")}
     ${dealCardHtml("deal", card.left, card.top, card.scale, upright)}
-    ${caption("deal-answer", "The shop did.", `color:${ACCENT_COLOR}`)}
   </div>
 
   <div class="scene" id="proof" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 90px">
@@ -472,18 +472,18 @@ function animationsOf(cut: Cut): StageAnimation[] {
     animations.push(sceneShown(`#${sceneName}`, startSeconds, endSeconds, cut.totalSeconds));
     if (sceneName === "deal") {
       animations.push(
-        shownBetween("#deal-question", at(DEAL_MOMENTS.question), at(DEAL_MOMENTS.who)),
+        shownBetween("#deal-question", at(DEAL_MOMENTS.question), at(DEAL_MOMENTS.feel)),
       );
-      animations.push(shownBetween("#deal-who", at(DEAL_MOMENTS.who), at(DEAL_MOMENTS.answer)));
+      animations.push(shownBetween("#deal-feel", at(DEAL_MOMENTS.feel), endSeconds + 1));
       animations.push(poppedIn("#deal-ring", at(DEAL_MOMENTS.ring) + 0.3, "scale(1.3)"));
-      animations.push(slammedIn("#deal-answer", at(DEAL_MOMENTS.answer)));
       animations.push(...tickAnimations("deal", startSeconds, 7));
     }
     if (sceneName === "proof") {
-      animations.push(poppedIn("#proof-dollar", at(0.1)));
-      animations.push(slammedIn("#proof-cents", at(0.7)));
-      animations.push(poppedIn("#proof-claim", at(1.3)));
-      animations.push(poppedIn("#proof-source", at(1.8)));
+      // Slow enough to read: the dollar, a beat, the cents, then the claim and its source.
+      animations.push(poppedIn("#proof-dollar", at(0.3)));
+      animations.push(slammedIn("#proof-cents", at(1.8)));
+      animations.push(poppedIn("#proof-claim", at(3.3)));
+      animations.push(poppedIn("#proof-source", at(4.3)));
     }
     if (sceneName === "strip") {
       const subtractAt = at(STRIP_MOMENTS.subtract);
