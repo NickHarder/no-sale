@@ -1,5 +1,6 @@
 /**
- * The toolbar popup (the wireframes' SC-03): it reads the switch and the count from
+ * The toolbar popup (the wireframes' SC-03): it reads the switch, the choice about pressure lines
+ * (`pressure-settings.ts`) and the count from
  * `chrome.storage.local` as it opens, draws them, and writes the switch when the shopper turns it.
  * Open shop tabs follow the switch at once (the content script listens for it), so the live
  * region says what changed rather than asking for a reload. What it says comes from
@@ -7,6 +8,11 @@
  */
 import { PAGES_CHANGED_COUNT_KEY, pagesChangedCountFrom } from "./pages-changed-count.ts";
 import { type PopupView, popupView } from "./popup-view.ts";
+import {
+  PRESSURE_SETTINGS_KEY,
+  type PressureSettings,
+  pressureSettingsFrom,
+} from "./pressure-settings.ts";
 import {
   DEFAULT_SWITCH_STATE,
   SWITCH_STATE_KEY,
@@ -38,6 +44,25 @@ const offForLine = popupElement("off-for", HTMLParagraphElement);
 const errorLine = popupElement("error", HTMLParagraphElement);
 const countLine = popupElement("count", HTMLParagraphElement);
 const switchSaidLine = popupElement("switch-said", HTMLParagraphElement);
+const hidesPressureBox = popupElement("hides-pressure", HTMLInputElement);
+const hidesLowStockBox = popupElement("hides-low-stock", HTMLInputElement);
+
+/** Draw the choice about pressure lines: low stock can only be kept apart while the rest hide. */
+function drawPressureSettings(settings: PressureSettings): void {
+  hidesPressureBox.checked = settings.hidesPressure;
+  hidesLowStockBox.checked = settings.hidesPressure && settings.hidesLowStock;
+  hidesLowStockBox.disabled = !settings.hidesPressure;
+}
+
+/** Store the choice the two boxes show, and draw it; open shop tabs follow at once. */
+async function storePressureSettings(): Promise<void> {
+  const settings: PressureSettings = {
+    hidesPressure: hidesPressureBox.checked,
+    hidesLowStock: hidesLowStockBox.checked,
+  };
+  drawPressureSettings(settings);
+  await chrome.storage.local.set({ [PRESSURE_SETTINGS_KEY]: settings });
+}
 
 /** What the live region says once the switch is turned off: open shop tabs change at once. */
 const TURNED_OFF_TEXT = "Discounts are showing now.";
@@ -98,7 +123,12 @@ async function toggleSwitch(): Promise<void> {
 
 /** Read the switch and the count, and draw them. */
 async function openPopup(): Promise<void> {
-  const stored = await chrome.storage.local.get([SWITCH_STATE_KEY, PAGES_CHANGED_COUNT_KEY]);
+  const stored = await chrome.storage.local.get([
+    SWITCH_STATE_KEY,
+    PAGES_CHANGED_COUNT_KEY,
+    PRESSURE_SETTINGS_KEY,
+  ]);
+  drawPressureSettings(pressureSettingsFrom(stored[PRESSURE_SETTINGS_KEY]));
   currentSwitchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
   currentPagesChangedCount = pagesChangedCountFrom(stored[PAGES_CHANGED_COUNT_KEY]);
   drawCurrent();
@@ -107,6 +137,11 @@ async function openPopup(): Promise<void> {
 switchControl.addEventListener("click", () => {
   void toggleSwitch();
 });
+for (const box of [hidesPressureBox, hidesLowStockBox]) {
+  box.addEventListener("change", () => {
+    void storePressureSettings();
+  });
+}
 openPopup().catch((error: unknown) => {
   console.error("No Sale could not read its switch or count:", error);
   currentSwitchState = null;

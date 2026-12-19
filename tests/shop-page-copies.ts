@@ -75,8 +75,10 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
         <div id="you-save" aria-hidden="true" data-testid="dollar-saving"><span>You save</span><span>$15.00</span></div>
       </div></section>
       <div><div><span id="choice-paid" data-testid="variant-tile-price-text-Red" class="green" aria-hidden="true">$134.00</span><span id="choice-was" class="strike" aria-hidden="true">$149.00</span></div></div>`,
-    hiddenIds: ["rollback", "you-save-spoken", "was-row", "you-save", "choice-was"],
-    keptIds: ["bought", "overall-pick", "price-wrap", "paid", "choice-paid"],
+    // "100+ bought since yesterday" is a pressure line (`src/urgency-rules.ts`), hidden since No
+    // Sale hides pressure as well as sale framing; it stayed while No Sale hid sale framing alone.
+    hiddenIds: ["rollback", "bought", "you-save-spoken", "was-row", "you-save", "choice-was"],
+    keptIds: ["overall-pick", "price-wrap", "paid", "choice-paid"],
   },
   {
     shop: "target",
