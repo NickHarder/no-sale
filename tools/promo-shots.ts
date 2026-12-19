@@ -66,6 +66,8 @@ export interface PromoShots {
   readonly switchCentre: PicturePoint;
   /** The sale framing on the product page without No Sale: the badge, the savings and the "was" price, each as a box. */
   readonly saleFramingBoxes: readonly { x: number; y: number; width: number; height: number }[];
+  /** The product's title, price and details on the product page, as a box, to crop to. */
+  readonly productPanelBox: { x: number; y: number; width: number; height: number };
 }
 
 /** Thrown when the extension does not act on the demo page, so no video is made without it. */
@@ -159,6 +161,8 @@ export async function takePromoShots(): Promise<PromoShots> {
     PRODUCT_VIEWPORT,
   );
   const saleFramingBoxes = await saleFramingBoxesOf(plainProduct.page);
+  const productPanelBox = await plainProduct.page.locator("#ppd").boundingBox();
+  if (productPanelBox === null) throw new ExtensionNotActingError("The demo page has no #ppd.");
   const plainSearch = await pictureOfDemoPage(plainContext, DEMO_SEARCH_ADDRESS, SEARCH_VIEWPORT);
   await plainContext.close();
 
@@ -216,6 +220,7 @@ export async function takePromoShots(): Promise<PromoShots> {
         y: switchBox.y + switchBox.height / 2,
       },
       saleFramingBoxes,
+      productPanelBox,
     };
   } finally {
     await extensionContext.close();
