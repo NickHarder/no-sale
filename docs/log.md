@@ -5,6 +5,7 @@ gives the reason. The `handoff` skill adds to it at every checkpoint, and the `w
 skill has the format.
 
 ## 2026-12-19
+* **Frame-exact timing** (the owner on the third preview, 2026-12-19: "make sure the cuts are clean and the text and images show at the same time unless its intentional to have it pop in"). The promo stage now moves every keyframe to a whole frame and films each frame at its middle, so no change is caught half-way, and it refuses to film when two things start to appear one to five frames apart, a near miss that reads as a glitch: things meant together land on the same frame, and a pop-in meant to follow comes at least six frames (0.2 s) later. Captions and pictures that opened a scene 0.05 to 0.1 s after its cut now arrive on the cut, and the end card's icon arrives with the card.
 * **Promo rework after the owner's preview** (2026-12-19: the 77¢ "goes too fast", "i dont like the who set the price? the store", Small Print "seems untrustworthy", "usign my name is better"; the owner picked "Nick Harder"). The deal scene now reads "Good deal?" then "The discount makes it feel like one."; the study scene runs 8 seconds and reads in one glance: "Big “was” prices make you pay more.", then +$1 → +77¢, then "So ignore the discount." The subtract is now a blade that cuts each label in two, its halves falling away. The endorser line is "An extension by Nick Harder" on the marquee and end card.
 
 ## 2026-12-18
