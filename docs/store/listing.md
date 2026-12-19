@@ -29,7 +29,7 @@ summary, then the closing line.*
 | Category | Shopping |
 | Language | English |
 | Icon | `src/icons/icon-128.png`, drawn from `src/icons/icon.svg` |
-| Screenshots (1280x800) | `store/images/screenshot-1-effect.png` (“Is it worth $49.99? That’s the only question.”, the product page with one price), `screenshot-2-before-after.png`, `screenshot-3-search.png` (one price on every result), `screenshot-4-control.png` (switched off, the labels back), `screenshot-5-privacy.png` |
+| Screenshots (1280x800) | `store/images/screenshot-1-effect.png` (“Is it worth $49.99? That’s the only question.”, the product page with one price), `screenshot-2-before-after.png` (without and with, the cheaper-seller line under the price), `screenshot-3-search.png` (one price on every result), `screenshot-4-control.png` (switched off, the labels back), `screenshot-5-privacy.png` |
 | Small promo tile (440x280) | `store/images/promo-tile-440x280.png`, full bleed in terracotta, as Chrome asks for saturated tiles |
 | Marquee promo tile (1400x560) | `store/images/marquee-tile-1400x560.png` |
 | Promo video | `store/promo-trailer.mp4` (40 seconds, 1920x1080, music), uploaded to YouTube by the owner; the field takes its YouTube address. `store/promo-video.mp4` (15 seconds, 1280x720, music) is for X and LinkedIn, and `store/promo-short.mp4` (15 seconds, 1080x1920) for Shorts, Reels and TikTok. The trailer cites one study on screen: for every $1 added to a “was” price, shoppers paid about 77¢ more (Donald Ngwe, “Fake Discounts Drive Real Revenues in Retail”, Harvard Business School working paper 18-113, from a clothing brand's outlet-store sales) |
