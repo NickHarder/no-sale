@@ -25,6 +25,8 @@ carousel, sponsored or not, show their price alone. Pressure lines go too: "Only
 and shows how many pages it changed. After `git pull`, run `npm run build` again and press the
 reload arrow on No Sale's card in `chrome://extensions`.
 
+On an Amazon product page, when another seller has the item new for less than the default seller,
+one line under the price says so and links to Amazon's offers (`src/other-offers.ts`).
 It also works on Walmart, Target, Best Buy, eBay and Etsy: their product pages and search results
 lose their struck-through prices, "You save" lines and sale badges the same way
 (`src/other-shops-rules.ts`). It runs on those six shops' US sites only (`src/shops.ts`), keeps

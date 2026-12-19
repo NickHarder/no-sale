@@ -50,24 +50,27 @@ The “was” price is there to sell to you. No Sale hides it, so you ask one qu
 - Shows one plain price on every search result, cards added as you scroll included.
 - Works on Amazon, Walmart, Target, Best Buy, eBay and Etsy.
 - Leaves the price you pay, coupons and offers for buying more exactly as the shop shows them.
+- On Amazon, says when another seller has the same item new for less than the default seller, with a link to the offers.
 - Switches off in one click, or with Alt+Shift+N, and open shop tabs change at once.
 
 No Sale runs only on the six shops' pages. It reads a page's badges inside your browser to tell a
-deal badge from a best-seller one, and keeps a switch and three counts in your browser's own
+deal badge from a best-seller one, and Amazon's own list of other sellers to compare prices, and keeps a switch and three counts in your browser's own
 storage. It has no account, no analytics and no server. Nothing leaves your browser.
 
 No Sale is an extension by Nick Harder: the web, minus the catch.
 
 # Privacy practices tab
 
-**Single purpose:** No Sale hides sale framing (the “was” price, the share saved and deal badges) on
-shop pages, so the shopper judges the price on its own.
+**Single purpose:** No Sale helps the shopper judge a price on its own: it hides sale framing (the
+“was” price, the share saved and deal badges) on shop pages, and on Amazon says when another seller
+on the same page has the item new for less.
 
 **Host permissions (the content scripts on the six shops):** The stylesheet and script must run on
 the shops' product and search pages to hide the sale framing before it is drawn. They run on
 www.amazon.com, www.walmart.com, www.target.com, www.bestbuy.com, www.ebay.com and www.etsy.com and
 nowhere else. The script reads only the words of the shop's badges, to tell a deal badge from a
-best-seller one, and sends nothing anywhere.
+best-seller one, and on Amazon the price and the lowest new offer the page already shows, and sends
+nothing anywhere.
 
 **`storage`:** Keeps whether the switch is on, when it was last turned off, and three counts
 (pages changed, searches, product pages opened from a search), in the browser only.

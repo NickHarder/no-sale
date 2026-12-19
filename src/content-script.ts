@@ -21,13 +21,21 @@
  *    words of the elements the shop's text rules name and marks the sale framing among them, once
  *    the page is parsed and then as cards arrive (`other-shops-rules.ts`). It marks whether the
  *    switch is on or off: the stylesheet hides what is marked only while it is on.
+ * 5. On an Amazon product page, while on, it reads the price paid and Amazon's own "Other sellers
+ *    on Amazon" box, and when another seller has the item new for less it puts one line under
+ *    the price saying so, with a link to Amazon's offers (`other-offers.ts`). It reads them again
+ *    as the page changes, and takes the line away when switched off. This line is the only thing
+ *    No Sale adds to a shop's page.
  *
  * It hides nothing itself: the shop's stylesheet in the manifest has hidden the framing it can
  * name before the page was drawn (the architecture's DV-01), and hides what is marked. It reads
- * nothing of the page but that one yes or no, the words of the badges its rules name, the page's
+ * nothing of the page but that one yes or no, the words of the badges its rules name, the two
+ * prices the other-offer line compares, the page's
  * path and whether it was opened from Amazon's search, and keeps nothing but three numbers (the
  * audit's SEC-01 and SEC-04).
  */
+
+import { drawOtherOfferLine } from "./other-offers.ts";
 import {
   MARKED_FRAMING_ATTRIBUTE,
   OTHER_SHOPS_RULES,
@@ -69,6 +77,16 @@ function currentShop(): Shop {
 /** This page's shop. */
 const PAGE_SHOP = currentShop();
 
+/** Whether No Sale is on for this page's shop, as last read; on until the switch says otherwise. */
+let isOnForThisPage = true;
+
+/** On Amazon, draw, change or take away the line about a cheaper new offer (`other-offers.ts`). */
+function drawOtherOffer(): void {
+  if (PAGE_SHOP === "amazon" && document.readyState !== "loading") {
+    drawOtherOfferLine(document, isOnForThisPage);
+  }
+}
+
 /**
  * Mark the pressure lines in a page or a part just added, and on every shop but Amazon the sale
  * framing its text rules find, and say whether any was found.
@@ -101,6 +119,8 @@ function markTextFramingAsCardsArrive(): void {
       // through its parent, so a candidate the change sits inside is read again too.
       markTextFraming(element.parentElement ?? element);
     }
+    // A size or colour picked redraws the price and the other offers: read them again.
+    drawOtherOffer();
   };
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
@@ -160,9 +180,14 @@ async function countThisPage(hasMarkedFraming: boolean): Promise<void> {
   }
 }
 
-/** Put the switched-off mark on the page, or take it off, as the switch says. */
+/**
+ * Put the switched-off mark on the page, or take it off, as the switch says, and draw or take
+ * away the other-offer line with it.
+ */
 function markThePage(switchState: SwitchState | null): void {
-  if (isOnForShop(switchState, PAGE_SHOP)) {
+  isOnForThisPage = isOnForShop(switchState, PAGE_SHOP);
+  drawOtherOffer();
+  if (isOnForThisPage) {
     document.documentElement.removeAttribute(SWITCHED_OFF_ATTRIBUTE);
   } else {
     document.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
@@ -198,6 +223,7 @@ async function applyTheSwitch(): Promise<void> {
   markPressureChoice(document.documentElement, pressureSettingsFrom(stored[PRESSURE_SETTINGS_KEY]));
   await whenPageIsParsed();
   const hasMarkedFraming = markTextFraming(document);
+  drawOtherOffer();
   markTextFramingAsCardsArrive();
   if (!isOnForShop(switchState, PAGE_SHOP)) {
     return;
