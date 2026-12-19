@@ -148,27 +148,29 @@
       <img src="icons/icon-32.png" alt="" width="20" height="20" />
       <h1>No Sale</h1>
     </header>
-    <section>
-      <div class="switch-row">
-        <span id="switch-label">Hide discounts</span>
-        <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">On</button>
-      </div>
-      <p id="off-for" hidden></p>
-      <p id="error" role="alert" hidden></p>
-    </section>
-    <section>
-      <fieldset id="pressure">
-        <legend>Hurry-up lines</legend>
-        <label><input type="checkbox" id="hides-pressure" checked /> Hide “Selling fast”, “1K+ bought”</label>
-        <label class="nested"><input type="checkbox" id="hides-low-stock" checked /> Hide “Only 3 left” too</label>
-      </fieldset>
-    </section>
-    <section>
-      <p id="count"></p>
-    </section>
-    <section>
-      <p id="switch-said" role="status"></p>
-    </section>
+    <main>
+      <section>
+        <div class="switch-row">
+          <span id="switch-label">Hide discounts</span>
+          <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">On</button>
+        </div>
+        <p id="off-for" hidden></p>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <section>
+        <fieldset id="pressure">
+          <legend>Hurry-up lines</legend>
+          <label><input type="checkbox" id="hides-pressure" checked /> Hide “Selling fast”, “1K+ bought”</label>
+          <label class="nested"><input type="checkbox" id="hides-low-stock" checked /> Hide “Only 3 left” too</label>
+        </fieldset>
+      </section>
+      <section>
+        <p id="count"></p>
+      </section>
+      <section>
+        <p id="switch-said" role="status"></p>
+      </section>
+    </main>
     <footer>
       <a href="welcome.html" target="_blank" rel="noopener">How it works</a>
       <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>

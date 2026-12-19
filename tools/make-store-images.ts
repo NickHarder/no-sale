@@ -49,6 +49,8 @@ const STORE_IMAGES_FOLDER = join(STORE_FOLDER, "images");
 
 /** No Sale's deep accent, as in `src/icons/icon.svg`. */
 const ACCENT_COLOR = "#a33b27";
+/** No Sale's peach, the stroke that takes the "was" price away. */
+const BRIGHT_ACCENT_COLOR = "#f2b8a0";
 
 /** The popup's width in CSS pixels (`src/popup.html`). */
 const POPUP_WIDTH_PIXELS = 320;
@@ -236,6 +238,23 @@ const PRODUCT_SELECTOR = "#product";
 /** The part of the demo search page that shows its three cards. */
 const SEARCH_SELECTOR = ".s-main-slot";
 
+/**
+ * No Sale's signature picture for the marquee: the "was" price struck by the peach stroke and
+ * falling away, the price staying.
+ */
+function struckPriceHtml(): string {
+  return `<div style="position:relative;width:640px;height:400px;background:#fff;border-radius:28px;
+    box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:'Family Inter',sans-serif">
+    <div style="position:absolute;left:70px;top:58px;transform:translate(26px,26px) rotate(7deg);opacity:.55">
+      <div style="font-size:84px;font-weight:600;color:#6b6f7b;letter-spacing:-2px">$79.99</div>
+      <div style="position:absolute;left:-18px;right:-18px;top:46px;height:16px;border-radius:16px;
+        background:${BRIGHT_ACCENT_COLOR};box-shadow:0 0 22px ${BRIGHT_ACCENT_COLOR};transform:rotate(4deg)"></div>
+    </div>
+    <div style="position:absolute;left:70px;bottom:52px;font-size:148px;font-weight:800;letter-spacing:-5px;
+      color:#1f2430;line-height:1">$49.99</div>
+  </div>`;
+}
+
 /** Draw every store image. */
 async function main(): Promise<void> {
   mkdirSync(STORE_IMAGES_FOLDER, { recursive: true });
@@ -262,7 +281,6 @@ async function main(): Promise<void> {
     { width: 1120, height: 600 },
     SEARCH_SELECTOR,
   );
-  const popupPicture = await pictureOfPopup(extensionContext, extensionId);
   const offPopupPicture = await pictureOfPopup(extensionContext, extensionId, true);
 
   const welcomePicture = await pictureOfExtensionPage(
@@ -284,7 +302,6 @@ async function main(): Promise<void> {
   const fontFaceCss = familyFontFaceCss(REPOSITORY_ROOT);
   const shopNames = SHOPS.map((shop) => SHOP_DISPLAY_NAMES[shop]);
   const shopList = `${shopNames.slice(0, -1).join(", ")} and ${shopNames.at(-1) ?? ""}`;
-  const popupHeightPixels = pictureAreaHeightInPixels.headlineOnly;
 
   writeStoreImage(
     "screenshot-1-effect.png",
@@ -293,9 +310,13 @@ async function main(): Promise<void> {
       screenshotSizeInPixels,
       screenshotPage(
         fontFaceCss,
-        "See one price on every result.",
-        `On ${shopList}.`,
-        cardPicture(dataAddressOf(searchWithPicture), 1120, pictureAreaHeightInPixels.withSubline),
+        "Is it worth $49.99? That’s the only question.",
+        null,
+        cardPicture(
+          dataAddressOf(productWithPicture),
+          1120,
+          pictureAreaHeightInPixels.headlineOnly,
+        ),
       ),
     ),
   );
@@ -306,8 +327,8 @@ async function main(): Promise<void> {
       screenshotSizeInPixels,
       screenshotPage(
         fontFaceCss,
-        "Judge the price on its own.",
-        "The “was” price, the savings and the deal badge go. The price stays.",
+        "Same bag. Same price. No pitch.",
+        "The “was” price, the % off and the deal badge go. The price stays.",
         beforeAfterPictures(
           noSale,
           dataAddressOf(productWithoutPicture),
@@ -318,15 +339,15 @@ async function main(): Promise<void> {
     ),
   );
   writeStoreImage(
-    "screenshot-3-popup.png",
+    "screenshot-3-search.png",
     await drawImage(
       drawingPage,
       screenshotSizeInPixels,
       screenshotPage(
         fontFaceCss,
-        "Keep one switch in your toolbar.",
-        null,
-        cardPicture(dataAddressOf(popupPicture), POPUP_WIDTH_PIXELS * 1.9, popupHeightPixels),
+        "One plain price on every result.",
+        `On ${shopList}.`,
+        cardPicture(dataAddressOf(searchWithPicture), 1120, pictureAreaHeightInPixels.withSubline),
       ),
     ),
   );
@@ -337,7 +358,7 @@ async function main(): Promise<void> {
       screenshotSizeInPixels,
       screenshotPage(
         fontFaceCss,
-        "Switch it off to see the labels.",
+        "Want the labels back? One click.",
         "Open shop tabs change at once, and the icon says “off”.",
         `<div style="display:flex;gap:36px;align-items:center">
           ${cardPicture(dataAddressOf(offPopupPicture), POPUP_WIDTH_PIXELS * 1.5, pictureAreaHeightInPixels.withSubline)}
@@ -368,11 +389,7 @@ async function main(): Promise<void> {
     await drawImage(
       drawingPage,
       marqueeTileSizeInPixels,
-      marqueeTilePage(
-        fontFaceCss,
-        noSale,
-        cardPicture(dataAddressOf(productWithPicture), 700, 420),
-      ),
+      marqueeTilePage(fontFaceCss, noSale, struckPriceHtml()),
     ),
   );
   await drawingBrowser.close();

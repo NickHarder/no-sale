@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "No Sale",
   "version": "0.2.0",
-  "description": "Hides “was” prices and savings on Amazon, Walmart, Target, Best Buy, eBay and Etsy. Nothing leaves your browser.",
+  "description": "Hides “was” prices and % off on Amazon, Walmart, Target, Best Buy, eBay and Etsy, so you judge the price, not the discount.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
