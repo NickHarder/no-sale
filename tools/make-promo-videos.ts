@@ -100,7 +100,6 @@ const BRAND: FamilyBrand = {
 
 /** The research the proof scene cites, word for word with its source. */
 const PROOF = {
-  claim: "For every $1 added to a \u201cwas\u201d price, shoppers paid about 77\u00a2 more.",
   source:
     "Donald Ngwe, \u201cFake Discounts Drive Real Revenues in Retail\u201d, Harvard Business School, 2018",
 };
@@ -398,11 +397,13 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
   </div>
 
   <div class="scene" id="proof" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 90px">
-    <div style="display:flex;gap:90px;align-items:flex-end">
-      <div class="pop" id="proof-dollar"><div class="proof-number" style="color:#1f2430">+$1</div><div class="proof-label">on the \u201cwas\u201d price</div></div>
-      <div class="pop" id="proof-cents"><div class="proof-number">+77\u00a2</div><div class="proof-label">paid by shoppers</div></div>
+    <div class="pop" id="proof-headline" style="font-size:54px;font-weight:800;letter-spacing:-0.025em;line-height:1.1;margin-bottom:40px;white-space:nowrap">Big \u201cwas\u201d prices make you pay more.</div>
+    <div style="display:flex;gap:56px;align-items:center">
+      <div class="pop" id="proof-dollar"><div class="proof-number" style="color:#1f2430">+$1</div><div class="proof-label">added to the \u201cwas\u201d price</div></div>
+      <div class="pop" id="proof-arrow" style="font-size:90px;font-weight:800;color:${MUTED_COLOR};margin-bottom:34px">\u2192</div>
+      <div class="pop" id="proof-cents"><div class="proof-number">+77\u00a2</div><div class="proof-label">more that you pay</div></div>
     </div>
-    <div class="pop" id="proof-claim" style="margin-top:48px;font-size:34px;font-weight:700;line-height:1.25;max-width:980px">${PROOF.claim}</div>
+    <div class="pop" id="proof-claim" style="margin-top:40px;font-size:52px;font-weight:800;letter-spacing:-0.02em;color:${ACCENT_COLOR}">So ignore the discount.</div>
     <div class="pop" id="proof-source" style="margin-top:16px;font-size:19px;font-weight:500;color:${MUTED_COLOR}">${PROOF.source}</div>
   </div>
 
@@ -480,10 +481,13 @@ function animationsOf(cut: Cut): StageAnimation[] {
     }
     if (sceneName === "proof") {
       // Slow enough to read: the dollar, a beat, the cents, then the claim and its source.
-      animations.push(poppedIn("#proof-dollar", at(0.3)));
-      animations.push(slammedIn("#proof-cents", at(1.8)));
-      animations.push(poppedIn("#proof-claim", at(3.3)));
-      animations.push(poppedIn("#proof-source", at(4.3)));
+      // One read: the point first, then the numbers that prove it, then what to do about it.
+      animations.push(slammedIn("#proof-headline", at(0.2)));
+      animations.push(poppedIn("#proof-dollar", at(1.3)));
+      animations.push(poppedIn("#proof-arrow", at(1.9), "translateX(-30px)"));
+      animations.push(slammedIn("#proof-cents", at(2.3)));
+      animations.push(slammedIn("#proof-claim", at(4.0)));
+      animations.push(poppedIn("#proof-source", at(4.4)));
     }
     if (sceneName === "strip") {
       const subtractAt = at(STRIP_MOMENTS.subtract);
