@@ -1,0 +1,93 @@
+// @vitest-environment happy-dom
+/**
+ * The pressure lines (`src/urgency-rules.ts`): the lines shops write to hurry a decision go, on
+ * every shop; true news, names, prices, delivery cut-offs and anything a shopper acts on stay.
+ */
+import { describe, expect, it } from "vitest";
+
+import { pricePaidSelectorForShop, stylesheetRulesForShop } from "../src/shop-rules.ts";
+import { SHOPS } from "../src/shops.ts";
+import { URGENCY_RULE, urgencyElements, urgencyKindOf } from "../src/urgency-rules.ts";
+
+/** Lines the shops write to hurry a shopper, each with the kind it must be read as. */
+const PRESSURE_LINES: readonly (readonly [string, string])[] = [
+  ["Only 3 left in stock - order soon.", "low-stock"],
+  ["Only 1 left in stock (more on the way).", "low-stock"],
+  ["Only 2 left", "low-stock"],
+  ["Hurry! Only 4 left", "low-stock"],
+  ["Only 1 left and in 3 carts", "low-stock"],
+  ["1K+ bought in past month", "bought-recently"],
+  ["50+ bought in past week", "bought-recently"],
+  ["1,000+ bought since yesterday", "bought-recently"],
+  ["In demand. 12 people bought this in the last 24 hours.", "bought-recently"],
+  ["23 sold in last 24 hours", "bought-recently"],
+  ["1,234 sold", "sold-count"],
+  ["67% claimed", "sold-count"],
+  ["In 20+ carts", "in-carts"],
+  ["In 3 people's carts", "in-carts"],
+  ["12 watchers", "watching-now"],
+  ["15 people are viewing this", "watching-now"],
+  ["8 watched in the last 24 hours", "watching-now"],
+  ["Selling fast", "hurry-words"],
+  ["Almost gone!", "hurry-words"],
+  ["Low stock", "hurry-words"],
+  ["Ends in 04:12:33", "deal-ends"],
+  ["Deal ends in 2h 15m", "deal-ends"],
+];
+
+/** Lines that are not pressure and must stay. */
+const LINES_THAT_STAY: readonly string[] = [
+  "In Stock",
+  "Currently unavailable.",
+  "Only Natural Pet Grain Free Dog Food",
+  "Order within 3 hrs 20 mins",
+  "FREE delivery Tuesday, December 23",
+  "Only $19.99",
+  "Best seller",
+  "Amazon's Choice",
+  "4.5 out of 5 stars",
+  "1,234 ratings",
+  "Save up to 15% when you buy more",
+  "",
+];
+
+describe("the pressure lines", () => {
+  it("reads each line shops write to hurry a shopper as pressure, of its kind", () => {
+    for (const [line, kind] of PRESSURE_LINES) {
+      expect(urgencyKindOf(line), line).toBe(kind);
+    }
+  });
+
+  it("leaves true news, names, prices, delivery cut-offs and badges alone", () => {
+    for (const line of LINES_THAT_STAY) {
+      expect(urgencyKindOf(line), line).toBeNull();
+    }
+  });
+
+  it("marks the line in a page and never the price paid, a link or a button", () => {
+    const page = new DOMParser().parseFromString(
+      `<div id="availability"><span class="a-color-price">Only 3 left in stock - order soon.</span></div>
+       <div id="social"><span>1K+ bought in past month</span></div>
+       <div id="price"><span class="priceToPay">$24.99</span> <span>Selling fast</span></div>
+       <a href="/cart"><span>Only 2 left</span></a>
+       <button>Selling fast</button>
+       <span id="stock">In Stock</span>`,
+      "text/html",
+    );
+    const marked = urgencyElements(page, pricePaidSelectorForShop("amazon"));
+    const markedWords = marked.map((element) => element.textContent?.trim());
+    expect(markedWords).toContain("Only 3 left in stock - order soon.");
+    expect(markedWords).toContain("1K+ bought in past month");
+    expect(markedWords).toContain("Selling fast");
+    expect(marked.some((element) => element.closest("a, button") !== null)).toBe(false);
+    expect(marked.some((element) => element.querySelector(".priceToPay") !== null)).toBe(false);
+    expect(markedWords).not.toContain("In Stock");
+  });
+
+  it("is hidden by every shop's stylesheet, and only while the switch is on", () => {
+    for (const shop of SHOPS) {
+      expect(stylesheetRulesForShop(shop), shop).toContain(URGENCY_RULE);
+    }
+    expect(URGENCY_RULE.selector).toContain(":not([data-no-sale-off])");
+  });
+});

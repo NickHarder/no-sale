@@ -12,7 +12,10 @@
  * 3. While the page is open, it follows the switch: turned off or on from the popup, the mark is put
  *    on or taken off at once, so an open tab shows the change without a reload. A page turned on
  *    this way is not counted; it was not loaded with No Sale on.
- * 4. On a shop whose badges its markup does not tell apart (every shop but Amazon), it reads the
+ * 4. On every shop, it reads the words of short lines of text and marks the pressure among them
+ *    ("Only 3 left in stock", "1K+ bought in past month", "In 20+ carts"; `urgency-rules.ts`),
+ *    once the page is parsed and then as cards arrive; the stylesheet hides what is marked.
+ *    On a shop whose badges its markup does not tell apart (every shop but Amazon), it reads the
  *    words of the elements the shop's text rules name and marks the sale framing among them, once
  *    the page is parsed and then as cards arrive (`other-shops-rules.ts`). It marks whether the
  *    switch is on or off: the stylesheet hides what is marked only while it is on.
@@ -36,8 +39,9 @@ import {
   visitKindOf,
 } from "./search-counts.ts";
 import { isOnForShop, SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
-import { stylesheetRulesForShop } from "./shop-rules.ts";
+import { pricePaidSelectorForShop, stylesheetRulesForShop } from "./shop-rules.ts";
 import { type Shop, shopOfHost } from "./shops.ts";
+import { URGENCY_ATTRIBUTE, urgencyElements } from "./urgency-rules.ts";
 
 /** Thrown when the content script runs on a host the manifest should not have given it. */
 class UnknownShopError extends Error {
@@ -59,25 +63,26 @@ function currentShop(): Shop {
 const PAGE_SHOP = currentShop();
 
 /**
- * Mark the sale framing the shop's text rules find in a page or a part just added, and say whether
- * any was found.
+ * Mark the pressure lines in a page or a part just added, and on every shop but Amazon the sale
+ * framing its text rules find, and say whether any was found.
  */
 function markTextFraming(root: ParentNode): boolean {
+  const pressureLines = urgencyElements(root, pricePaidSelectorForShop(PAGE_SHOP));
+  for (const pressureLine of pressureLines) {
+    pressureLine.setAttribute(URGENCY_ATTRIBUTE, "");
+  }
   if (PAGE_SHOP === "amazon") {
-    return false;
+    return pressureLines.length > 0;
   }
   const framingElements = textFramingElements(root, OTHER_SHOPS_RULES[PAGE_SHOP]);
   for (const framingElement of framingElements) {
     framingElement.setAttribute(MARKED_FRAMING_ATTRIBUTE, "");
   }
-  return framingElements.length > 0;
+  return framingElements.length > 0 || pressureLines.length > 0;
 }
 
 /** Mark cards as the shop adds them, a frame at a time, for as long as the page is open. */
 function markTextFramingAsCardsArrive(): void {
-  if (PAGE_SHOP === "amazon") {
-    return;
-  }
   const addedElements = new Set<Element>();
   let isFrameRequested = false;
   const markAdded = (): void => {
