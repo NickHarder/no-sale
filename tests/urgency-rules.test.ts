@@ -4,10 +4,21 @@
  * every shop; true news, names, prices, delivery cut-offs and anything a shopper acts on stay.
  */
 import { describe, expect, it } from "vitest";
-
+import {
+  DEFAULT_PRESSURE_SETTINGS,
+  markPressureChoice,
+  type PressureSettings,
+  pressureSettingsFrom,
+} from "../src/pressure-settings.ts";
 import { pricePaidSelectorForShop, stylesheetRulesForShop } from "../src/shop-rules.ts";
 import { SHOPS } from "../src/shops.ts";
-import { URGENCY_RULE, urgencyElements, urgencyKindOf } from "../src/urgency-rules.ts";
+import {
+  LOW_STOCK_RULE,
+  URGENCY_ATTRIBUTE,
+  URGENCY_RULE,
+  urgencyElements,
+  urgencyKindOf,
+} from "../src/urgency-rules.ts";
 
 /** Lines the shops write to hurry a shopper, each with the kind it must be read as. */
 const PRESSURE_LINES: readonly (readonly [string, string])[] = [
@@ -74,7 +85,9 @@ describe("the pressure lines", () => {
        <span id="stock">In Stock</span>`,
       "text/html",
     );
-    const marked = urgencyElements(page, pricePaidSelectorForShop("amazon"));
+    const marked = urgencyElements(page, pricePaidSelectorForShop("amazon")).map(
+      (line) => line.element,
+    );
     const markedWords = marked.map((element) => element.textContent?.trim());
     expect(markedWords).toContain("Only 3 left in stock - order soon.");
     expect(markedWords).toContain("1K+ bought in past month");
@@ -87,7 +100,40 @@ describe("the pressure lines", () => {
   it("is hidden by every shop's stylesheet, and only while the switch is on", () => {
     for (const shop of SHOPS) {
       expect(stylesheetRulesForShop(shop), shop).toContain(URGENCY_RULE);
+      expect(stylesheetRulesForShop(shop), shop).toContain(LOW_STOCK_RULE);
     }
     expect(URGENCY_RULE.selector).toContain(":not([data-no-sale-off])");
+    expect(LOW_STOCK_RULE.selector).toContain(":not([data-no-sale-off])");
+  });
+
+  it("follows the shopper's choice: all hidden, low stock kept, or every line kept", () => {
+    // A fresh page for each choice: happy-dom keeps selector matches across an attribute change.
+    const hiddenUnder = (settings: PressureSettings): boolean[] => {
+      const page = new DOMParser().parseFromString(
+        `<span id="low">Only 1 left in stock</span><span id="bought">1K+ bought in past month</span>`,
+        "text/html",
+      );
+      markPressureChoice(page.documentElement, settings);
+      for (const line of urgencyElements(page, pricePaidSelectorForShop("amazon"))) {
+        line.element.setAttribute(URGENCY_ATTRIBUTE, line.kind);
+      }
+      return ["low", "bought"].map((elementId) => {
+        const element = page.getElementById(elementId);
+        return [URGENCY_RULE, LOW_STOCK_RULE].some(
+          (rule) => element?.closest(rule.selector) != null,
+        );
+      });
+    };
+    expect(hiddenUnder(pressureSettingsFrom(undefined))).toEqual([true, true]);
+    expect(hiddenUnder({ hidesPressure: true, hidesLowStock: false })).toEqual([false, true]);
+    expect(hiddenUnder({ hidesPressure: false, hidesLowStock: true })).toEqual([false, false]);
+  });
+
+  it("reads a stored choice it cannot read as the default, every line hidden", () => {
+    expect(pressureSettingsFrom({ hidesPressure: "no" })).toEqual(DEFAULT_PRESSURE_SETTINGS);
+    expect(pressureSettingsFrom({ hidesPressure: true, hidesLowStock: false })).toEqual({
+      hidesPressure: true,
+      hidesLowStock: false,
+    });
   });
 });

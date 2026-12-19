@@ -56,8 +56,8 @@ function markedPage(copy: ShopPageCopy): Document {
   for (const element of textFramingElements(page, OTHER_SHOPS_RULES[copy.shop])) {
     element.setAttribute(MARKED_FRAMING_ATTRIBUTE, "");
   }
-  for (const element of urgencyElements(page, pricePaidSelectorForShop(copy.shop))) {
-    element.setAttribute(URGENCY_ATTRIBUTE, "");
+  for (const line of urgencyElements(page, pricePaidSelectorForShop(copy.shop))) {
+    line.element.setAttribute(URGENCY_ATTRIBUTE, line.kind);
   }
   return page;
 }
@@ -135,9 +135,10 @@ describe("the shops beside Amazon", () => {
   it("every rule of every shop waits on the switch and guards the price paid", () => {
     for (const [shop, shopRules] of Object.entries(OTHER_SHOPS_RULES)) {
       for (const rule of stylesheetRulesForShop(shop as Shop)) {
-        expect(rule.selector, rule.name).toMatch(/^html:not\(\[data-no-sale-off\]\) /);
+        // The pressure rules also wait on the shopper's choice, a second :not() on the same root.
+        expect(rule.selector, rule.name).toMatch(/^html:not\(\[data-no-sale-off\]\)[ :]/);
         // The marked rules hide what the content script marked, and it asks the guard before marking.
-        if (rule.name !== "marked-framing" && rule.name !== "marked-urgency") {
+        if (!["marked-framing", "marked-urgency", "marked-low-stock"].includes(rule.name)) {
           expect(rule.selector, rule.name).toContain(`:not(:has(${shopRules.pricePaidSelector}))`);
         }
       }

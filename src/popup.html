@@ -108,6 +108,36 @@
       a {
         color: var(--muted);
       }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0;
+        margin-bottom: 4px;
+      }
+      fieldset label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 2px 0;
+      }
+      fieldset label.nested {
+        margin-left: 22px;
+      }
+      fieldset input {
+        accent-color: var(--accent);
+        margin: 0;
+      }
+      fieldset label:has(input:disabled) {
+        color: var(--muted);
+      }
+      fieldset input:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
       [hidden] {
         display: none;
       }
@@ -125,6 +155,13 @@
       </div>
       <p id="off-for" hidden></p>
       <p id="error" role="alert" hidden></p>
+    </section>
+    <section>
+      <fieldset id="pressure">
+        <legend>Hurry-up lines</legend>
+        <label><input type="checkbox" id="hides-pressure" checked /> Hide “Selling fast”, “1K+ bought”</label>
+        <label class="nested"><input type="checkbox" id="hides-low-stock" checked /> Hide “Only 3 left” too</label>
+      </fieldset>
     </section>
     <section>
       <p id="count"></p>
