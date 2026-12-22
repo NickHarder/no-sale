@@ -4,7 +4,7 @@ title: No Sale's Chrome Web Store listing and privacy practices
 description: Every field of the Chrome Web Store listing for No Sale, drafted to the family's brand guide, and the privacy practices tab field by field, ready to paste; the owner approves the words and submits.
 tags: [store, release]
 status: draft
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T20:31:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T21:01:26Z }
 sources:
   - id: manifest
     resource: ../../src/manifest.json
@@ -32,14 +32,15 @@ summary, then the closing line.*
 | Screenshots (1280x800) | `store/images/screenshot-1-effect.png` (“Is it worth $49.99? That’s the only question.”, the product page with one price), `screenshot-2-before-after.png` (without and with, the cheaper-seller line under the price), `screenshot-3-search.png` (one price on every result), `screenshot-4-control.png` (switched off for one shop, the labels back), `screenshot-5-privacy.png` (four short facts) |
 | Small promo tile (440x280) | `store/images/promo-tile-440x280.png`, full bleed in terracotta, as Chrome asks for saturated tiles |
 | Marquee promo tile (1400x560) | `store/images/marquee-tile-1400x560.png` |
-| Promo video | `store/promo-trailer.mp4` (30 seconds, 1920x1080, music), uploaded to YouTube by the owner; the field takes its YouTube address. `store/promo-video.mp4` (15 seconds, 1280x720, music) is for X and LinkedIn, and `store/promo-short.mp4` (15 seconds, 1080x1920) for Shorts, Reels and TikTok. The trailer cites one study on screen: for every $1 added to a “was” price, shoppers paid about 77¢ more (Donald Ngwe, “Fake Discounts Drive Real Revenues in Retail”, Harvard Business School working paper 18-113, from a clothing brand's outlet-store sales) |
+| Promo video | `store/promo-trailer.mp4` (30 seconds, 1920x1080, music), uploaded to YouTube by the owner; the field takes its YouTube address. `store/promo-video.mp4` (15 seconds, 1280x720, music) is for X and LinkedIn, and `store/promo-short.mp4` (15 seconds, 1080x1920) for Shorts, Reels and TikTok. All three tell one story about one bag: it is 38% off, No Sale hides the discount, is it worth $49.99. The trailer adds why it matters and cites one study on screen: for every $1 added to a “was” price, shoppers paid about 77¢ more (Donald Ngwe, “Fake Discounts Drive Real Revenues in Retail”, Harvard Business School working paper 18-113, from a clothing brand's outlet-store sales) |
 | Support URL | https://nickharder.github.io/plot-armor-site/support.html#no-sale, the page the popup's "Report a problem" opens |
 | Privacy policy | https://nickharder.github.io/plot-armor-site/no-sale/privacy.html, a copy of `src/privacy.html`[^privacy-page] |
 
 The images are drawn by `node tools/make-store-images.ts` in the family's shared frames
 (`tools/store-frames.ts`, the same file in Plot Armor, Plainlink and Stand-In), with Inter pinned in
 `store/fonts/` (SIL Open Font License); the videos by `node tools/make-promo-videos.ts`. Every page
-shown is a made-up demo page (`store/demo-product.html`, `store/demo-search.html`): no shop's look,
+shown is a made-up demo page (`store/demo-product.html` and `store/demo-search.html` in the images,
+`store/demo-bag.html` in the videos): no shop's look,
 name or mark appears, and the listing names the shops only in plain text, to say where it works.
 
 ## Description
