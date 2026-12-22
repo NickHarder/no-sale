@@ -60,7 +60,7 @@ In `AGENTS.md`, this project's own included: every session reads that file.
 ## Where everything is
 
 - `src/`: the extension. `sale-framing-rules.ts` is the one source of what is hidden; the build
-  writes the stylesheet from it. `content-script.ts` reads the settings and counts; `page-marker.ts` marks what only words tell apart; `spoken-prices.ts` is the price a screen reader says; `shops-off.ts` the shops turned off; `popup.*` is the
+  writes the stylesheet from it. `content-script.ts` reads the settings and counts; `page-marker.ts` marks what only words tell apart; `sale-colour-rules.ts` prints a sale price in ink; `spoken-prices.ts` is the price a screen reader says; `shops-off.ts` the shops turned off; `popup.*` is the
   switch; `settings.ts`, `pages-changed-count.ts` and `search-counts.ts` hold what is stored.
 - `tools/build-extension.ts`: writes `dist/`. `tools/save-amazon-pages.ts`,
   `tools/trim-saved-page.ts`, `tools/profile-amazon-pages.ts`, `tools/probe-extension.ts`: the

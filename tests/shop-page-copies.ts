@@ -16,6 +16,8 @@ export interface ShopPageCopy {
   readonly bodyHtml: string;
   readonly hiddenIds: readonly string[];
   readonly keptIds: readonly string[];
+  /** Prices the shop prints in the colour of a sale, which must be printed in ink. */
+  readonly inkIds?: readonly string[];
 }
 
 /** Every copy, two or three a shop. */
@@ -33,7 +35,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       <span class="ld_Ec" data-testid="unified-global-product-price-a11y-text">Price Now $79.98 Was $129.00</span>
       <div aria-hidden="true" data-testid="unified-global-product-price">
         <span class="flex flex-wrap" data-testid="ugpp-reduced-price">
-          <span id="paid-row" class="flex"><span id="now-word" class="f2 green fw7 mr1">Now</span><span class="f6">$</span><span id="paid" data-testid="ugpp-reduced-price-display">79</span><span>98</span></span>
+          <span id="paid-row" class="flex"><span id="now-word" class="f2 green fw7 mr1">Now</span><span class="f6">$</span><span id="paid" class="f2 green fw7" data-testid="ugpp-reduced-price-display">79</span><span>98</span></span>
           <span id="was" class="strike" data-testid="ugpp-was-price"><span>$</span><span>129.00</span></span>
         </span>
       </div>
@@ -41,6 +43,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       <div><span id="delivery" data-testid="badgeTagComponent"><span>Delivery as soon as tomorrow</span></span></div>`,
     hiddenIds: ["deal-badge", "now-word", "was"],
     keptIds: ["best-seller", "paid-row", "paid", "title", "delivery"],
+    inkIds: ["paid"],
   },
   {
     shop: "walmart",
@@ -49,7 +52,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       <div><span id="rollback" data-testid="badgeTagComponent"><span><i class="ld ld-Rollback" aria-hidden="true"></i><span><span>Rollback</span></span></span></span></div>
       <div data-automation-id="product-price" data-test-id="gpt-global-product-price">
         <div data-test-id="gpt-price-flex-container">
-          <div id="paid" aria-hidden="true" data-test-id="gpt-main-price-display"><span id="now-word" class="f2 mr1">Now</span><span class="f6">$</span><span class="f2">59</span><span class="f6">00</span></div>
+          <div id="paid" class="black green" aria-hidden="true" data-test-id="gpt-main-price-display"><span id="now-word" class="f2 mr1">Now</span><span class="f6">$</span><span class="f2">59</span><span class="f6">00</span></div>
           <span class="ld_Ec">current price Now $59.00, Was $69.00</span>
           <div id="was" data-test-id="gpt-was-price-container"><span class="strike f6" aria-hidden="true" data-test-id="gpt-was-price-value">$69.00</span></div>
           <span class="ld_Ec">You save $10.00</span>
@@ -58,6 +61,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       </div>`,
     hiddenIds: ["rollback", "now-word", "was", "you-save"],
     keptIds: ["paid"],
+    inkIds: ["paid"],
   },
   {
     shop: "walmart",
@@ -70,7 +74,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       </div></section>
       <section data-dca-ctx="pricingInformation"><div>
         <span class="ld_Ec">Current price is </span>
-        <span id="price-wrap" data-testid="price-wrap"><span hidden itemprop="priceCurrency">USD</span><span><span id="paid" itemprop="price" data-seo-id="hero-price">Now $134.00</span></span></span>
+        <span id="price-wrap" data-testid="price-wrap" style="color:#267A03"><span hidden itemprop="priceCurrency">USD</span><span><span id="paid" itemprop="price" data-seo-id="hero-price">Now $134.00</span></span></span>
         <span id="you-save-spoken" class="ld_Ec"><div>You save $15.00</div></span>
         <div id="was-row"><span class="ld_Ec">was $149.00</span><span aria-hidden="true" data-seo-id="strike-through-price" class="strike">$149.00</span><button aria-label="learn more about strikethrough prices"></button></div>
         <div id="you-save" aria-hidden="true" data-testid="dollar-saving"><span>You save</span><span>$15.00</span></div>
@@ -80,6 +84,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
     // Sale hides pressure as well as sale framing; it stayed while No Sale hid sale framing alone.
     hiddenIds: ["rollback", "bought", "you-save-spoken", "was-row", "you-save", "choice-was"],
     keptIds: ["overall-pick", "price-wrap", "paid", "choice-paid"],
+    inkIds: ["paid", "choice-paid"],
   },
   {
     shop: "target",
@@ -87,12 +92,13 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
     bodyHtml: `
       <div data-test="container-cdui-item-wrapper"><div id="bestseller" data-test="cdui-marker-v2">Bestseller</div></div>
       <div data-test="container-cdui-item-wrapper">
-        <div id="price-line" data-test="text-quill"><span id="paid" data-test="text-quill-insert-0">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
+        <div id="price-line" data-test="text-quill"><span id="paid" data-test="text-quill-insert-0" style="--nds-typography-color: var(--color-text-brand); color: #c00">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
         <div id="sale-line" data-test="text-quill"><span data-test="text-quill-insert-0">Sale</span></div>
       </div>
       <div><div id="plain-line" data-test="text-quill"><span id="plain-paid" data-test="text-quill-insert-0">$24.99</span></div></div>`,
     hiddenIds: ["reg", "was", "sale-line"],
     keptIds: ["bestseller", "price-line", "paid", "plain-line", "plain-paid"],
+    inkIds: ["paid"],
   },
   {
     shop: "target",
@@ -105,18 +111,20 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       </div></div>`,
     hiddenIds: ["reg", "offer", "savings"],
     keptIds: ["paid"],
+    inkIds: ["paid"],
   },
   {
     shop: "target",
     title: "the newer product page, with a $30 off marker",
     bodyHtml: `
       <div data-test="price-cdui"><div data-test="price-cdui-row">
-        <div data-test="text-quill"><span id="paid" data-test="text-quill-insert-0">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
+        <div data-test="text-quill"><span id="paid" data-test="text-quill-insert-0" style="--nds-typography-color: var(--color-text-brand); color: #c00">$39.99</span><span id="reg" data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div>
         <div id="money-off" data-test="cdui-marker"><div data-test="text-quill"><span data-test="text-quill-insert-0">$30 off</span></div></div>
       </div></div>
       <div id="highly-rated" data-test="cdui-marker">Highly rated</div>`,
     hiddenIds: ["reg", "was", "money-off"],
     keptIds: ["paid", "highly-rated"],
+    inkIds: ["paid"],
   },
   {
     shop: "bestbuy",
@@ -180,6 +188,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       </div>`,
     hiddenIds: ["original", "original-and-share"],
     keptIds: ["paid", "paid-two"],
+    inkIds: ["paid"],
   },
   {
     shop: "etsy",
@@ -212,6 +221,7 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       <div data-test="@web/Price/PriceAndPromoMinimal"><div><span id="paid" class="h-text-red">$49.99</span></div><div id="reg" data-test="@web/Price/PriceAndPromoMinimal/StrikethroughRegPrice">reg <span class="h-text-line-through" data-test="strikethroughFormattedRegPrice">$69.99</span> <span data-test="strikethroughPriceMessage">Sale</span></div></div>`,
     hiddenIds: ["reg"],
     keptIds: ["paid"],
+    inkIds: ["paid"],
   },
   {
     shop: "target",

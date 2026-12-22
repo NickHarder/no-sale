@@ -1,9 +1,10 @@
 /**
  * Draw the Chrome Web Store images into `store/images/` from the real, built extension, in the
  * family's shared frames (`tools/store-frames.ts`, the same file in Plot Armor and Plainlink) and
- * in the brand guide's order: (1) the effect, search results with one price each; (2) a product
- * page without and with No Sale; (3) the popup, close up; (4) control, the popup switched off
- * beside the page with its labels back; (5) privacy, the closing line over the welcome page. Then
+ * in the brand guide's order: (1) the effect, a product page with one price; (2) a product
+ * page without and with No Sale; (3) search results; (4) control, the popup switched off
+ * for one shop
+ * beside the page with its labels back; (5) privacy, the closing line over four short facts. Then
  * the 440x280 small promo tile and the 1400x560 marquee tile, name and icon only. The shop pages are the
  * made-up `store/demo-product.html` and `store/demo-search.html`, served at amazon.com addresses so
  * the extension acts on them (Amazon's rules are the fullest, so the demo pages copy its markup);
@@ -19,9 +20,8 @@ import { join } from "node:path";
 import { type BrowserContext, chromium, type Page } from "playwright";
 
 import { PAGES_CHANGED_COUNT_KEY } from "../src/pages-changed-count.ts";
-import { PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY, SEARCHES_COUNT_KEY } from "../src/search-counts.ts";
-import { DEFAULT_SWITCH_STATE, SWITCH_STATE_KEY, turnedOff } from "../src/settings.ts";
 import { SHOP_DISPLAY_NAMES, SHOPS } from "../src/shops.ts";
+import { SHOPS_OFF_KEY } from "../src/shops-off.ts";
 import {
   beforeAfterPictures,
   cardPicture,
@@ -31,6 +31,7 @@ import {
   marqueeTilePage,
   marqueeTileSizeInPixels,
   pictureAreaHeightInPixels,
+  privacyFactsPicture,
   screenshotPage,
   screenshotSizeInPixels,
   smallTilePage,
@@ -63,11 +64,10 @@ const DEMO_PAGE_FILE_BY_ADDRESS = new Map([
   [DEMO_SEARCH_ADDRESS, "demo-search.html"],
 ]);
 
-/** The counts the popup shows in its screenshot: a few weeks of shopping. */
-const POPUP_DEMO_COUNTS = {
+/** What the popup's screenshot shows: a few weeks of shopping, and No Sale off for one shop. */
+const POPUP_DEMO_STORAGE = {
   [PAGES_CHANGED_COUNT_KEY]: 37,
-  [SEARCHES_COUNT_KEY]: 12,
-  [PRODUCT_PAGES_FROM_SEARCH_COUNT_KEY]: 30,
+  [SHOPS_OFF_KEY]: ["amazon"],
 };
 
 /** Pictures inside a frame are taken at twice their size, so they stay sharp when framed. */
@@ -157,54 +157,33 @@ async function idFromIsolatedWorld(context: BrowserContext): Promise<string> {
   return String(evaluation.result.value);
 }
 
-/** How long the switched-off popup's demo has been off: two days and three hours. */
-const DEMO_OFF_MILLISECONDS = (2 * 24 + 3) * 60 * 60 * 1000;
-
 /**
- * Open the popup with the demo counts, on or switched off for a while, and take it whole, as a
- * PNG.
+ * Open the popup over the demo product page, with No Sale turned off for that one shop, and take
+ * it whole, as a PNG.
  */
-async function pictureOfPopup(
+async function pictureOfPopupOffForShop(
   context: BrowserContext,
   extensionId: string,
-  isSwitchedOff = false,
 ): Promise<Buffer> {
-  const page = await context.newPage();
-  await page.setViewportSize({ width: POPUP_WIDTH_PIXELS, height: 600 });
-  await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  const offSwitch = isSwitchedOff
-    ? {
-        [SWITCH_STATE_KEY]: turnedOff(DEFAULT_SWITCH_STATE, Date.now() - DEMO_OFF_MILLISECONDS),
-      }
-    : {};
-  await page.evaluate(
-    async (stored) => {
-      await chrome.storage.local.set(stored);
-    },
-    { ...POPUP_DEMO_COUNTS, ...offSwitch },
-  );
-  await page.reload();
-  await page.waitForFunction(() => document.querySelector("#count")?.textContent !== "");
-  const bodyHeightPixels = await page.evaluate(() => document.body.scrollHeight);
-  const picture = await page.screenshot({
+  const shopPage = await context.newPage();
+  await shopPage.goto(DEMO_PRODUCT_ADDRESS, { waitUntil: "load" });
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: POPUP_WIDTH_PIXELS, height: 600 });
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.evaluate(async (stored) => {
+    await chrome.storage.local.set(stored);
+  }, POPUP_DEMO_STORAGE);
+  // The popup asks the tab in front which shop it is, so the shop's page comes to the front.
+  await shopPage.bringToFront();
+  await popup.reload();
+  await popup.locator("#shop-row").waitFor({ state: "visible" });
+  await popup.bringToFront();
+  const bodyHeightPixels = await popup.evaluate(() => document.body.scrollHeight);
+  const picture = await popup.screenshot({
     clip: { x: 0, y: 0, width: POPUP_WIDTH_PIXELS, height: bodyHeightPixels },
   });
-  await page.close();
-  return picture;
-}
-
-/** Open one of the extension's own pages and take it, as a PNG. */
-async function pictureOfExtensionPage(
-  context: BrowserContext,
-  extensionId: string,
-  pageFile: string,
-): Promise<Buffer> {
-  const page = await context.newPage();
-  await page.setViewportSize({ width: 720, height: 560 });
-  await page.goto(`chrome-extension://${extensionId}/${pageFile}`);
-  await page.waitForTimeout(300);
-  const picture = await page.screenshot();
-  await page.close();
+  await popup.close();
+  await shopPage.close();
   return picture;
 }
 
@@ -281,13 +260,7 @@ async function main(): Promise<void> {
     { width: 1120, height: 600 },
     SEARCH_SELECTOR,
   );
-  const offPopupPicture = await pictureOfPopup(extensionContext, extensionId, true);
-
-  const welcomePicture = await pictureOfExtensionPage(
-    extensionContext,
-    extensionId,
-    "welcome.html",
-  );
+  const offPopupPicture = await pictureOfPopupOffForShop(extensionContext, extensionId);
   await extensionContext.close();
 
   const drawingBrowser = await chromium.launch();
@@ -359,7 +332,7 @@ async function main(): Promise<void> {
       screenshotPage(
         fontFaceCss,
         "Want the labels back? One click.",
-        "Open shop tabs change at once, and the icon says “off”.",
+        "Everywhere, or on one shop. Open tabs change at once.",
         `<div style="display:flex;gap:36px;align-items:center">
           ${cardPicture(dataAddressOf(offPopupPicture), POPUP_WIDTH_PIXELS * 1.5, pictureAreaHeightInPixels.withSubline)}
           ${cardPicture(dataAddressOf(productWithoutPicture), 640, pictureAreaHeightInPixels.withSubline)}
@@ -375,8 +348,13 @@ async function main(): Promise<void> {
       screenshotPage(
         fontFaceCss,
         familyClosingLine,
-        "No account, no analytics, no server.",
-        cardPicture(dataAddressOf(welcomePicture), 1000, pictureAreaHeightInPixels.withSubline),
+        null,
+        privacyFactsPicture(noSale, [
+          "No account.",
+          "No analytics, no server.",
+          "Runs on six shops’ sites only.",
+          "One permission: to keep your settings.",
+        ]),
       ),
     ),
   );

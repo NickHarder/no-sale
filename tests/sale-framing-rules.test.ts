@@ -444,3 +444,17 @@ for (const savedPage of savedPages()) {
     }
   });
 }
+
+describe("Amazon's product summary, which a keyboard or a screen reader opens", () => {
+  it("loses its list price and countdown and keeps its price", () => {
+    document.body.innerHTML = `
+      <div id="a-popover-pqvOverlay"><p id="paid"><span>One-time purchase: $89.97</span></p>
+      <p id="pqv-price-list-price">List Price: <span class="a-text-strike">$119.99</span></p>
+      <p id="pqv-price-deal-end-time">Deal ends: <time>Thursday</time></p></div>`;
+    const isHidden = (selector: string): boolean =>
+      SALE_FRAMING_RULES.some((rule) => document.querySelector(selector)?.closest(rule.selector));
+    expect(isHidden("#pqv-price-list-price")).toBe(true);
+    expect(isHidden("#pqv-price-deal-end-time")).toBe(true);
+    expect(isHidden("#paid")).toBe(false);
+  });
+});
