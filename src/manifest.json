@@ -62,7 +62,7 @@
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "default": "Alt+Shift+N"
+        "default": "Alt+Shift+U"
       },
       "description": "Open No Sale"
     }

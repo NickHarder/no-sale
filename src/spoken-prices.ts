@@ -1,12 +1,12 @@
 /**
- * What a screen reader says of the price paid. Two shops write it as one sentence with the sale
- * inside: Walmart's "Price Now $79.98 Was $129.00", on the card
- * and in the name of its link, Amazon's "$19.97 with 90 percent savings". The
+ * The price paid where a shop writes the sale into the same piece of text. Most are sentences
+ * for a screen reader, on two shops: Walmart's "Price Now $79.98 Was $129.00", on the card
+ * and in the name of its link, Amazon's "$19.97 with 90 percent savings". One is seen too: a Walmart product page's "Now $134.00". The
  * stylesheet cannot shorten a sentence, and hiding it would silence the price, so the content
  * script takes the sale's words out of the sentence and leaves the price: a shopper who listens
  * judges the price on its own too. Switched off, the shop's own words go back.
  *
- * It changes only sentences no one sees, and only once the page has loaded: a page still being
+ * It changes only once the page has loaded: a page still being
  * put together by the shop's own code would take the change for an error and draw itself again.
  */
 import type { Shop } from "./shops.ts";
@@ -19,6 +19,8 @@ const SPOKEN_PRICE_SELECTORS: Readonly<Partial<Record<Shop, string>>> = {
     "[data-test-id='gpt-price-flex-container'] > [data-test-id='gpt-main-price-display'] + span",
     "[data-testid^='desktop-variant-label-'] > span",
     "a[link-identifier] > span",
+    "a[link-identifier] > span > h3",
+    "[data-testid='price-wrap'] [itemprop='price']",
   ].join(", "),
 };
 

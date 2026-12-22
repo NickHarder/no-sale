@@ -45,6 +45,15 @@ describe("spokenPrices", () => {
     expect(spokenPrice.textContent).toBe("Price Now $79.98 Was $129.00");
   });
 
+  it("reads Walmart's link names in a heading, and the Now of its product page", () => {
+    document.body.innerHTML = `
+      <a link-identifier="1" href="/ip/1"><span><h3>Knit Sweater $45.99 Was $64.99</h3></span></a>
+      <span data-testid="price-wrap"><span><span itemprop="price">Now $17.99</span></span></span>`;
+    spokenPrices("walmart").shorten(document.body);
+    expect(document.querySelector("h3")?.textContent).toBe("Knit Sweater $45.99");
+    expect(document.querySelector("[itemprop='price']")?.textContent).toBe("$17.99");
+  });
+
   it("leaves words the shop has written since", () => {
     const spokenPrice = spokenCard();
     const keeper = spokenPrices("walmart");
