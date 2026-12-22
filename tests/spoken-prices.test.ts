@@ -74,9 +74,19 @@ describe("spokenPrices", () => {
     expect(spokenPrice.textContent).toBe("Price $90.00");
   });
 
+  it("says Etsy's sale price as a price, and gives its words back", () => {
+    document.body.innerHTML = `<p class="wt-text-slime lc-price"><span id="paid" class="wt-screen-reader-only"> Sale Price $11.00 </span></p><h3 id="name">Sale Price Tag Mug</h3>`;
+    const keeper = spokenPrices("etsy");
+    keeper.shorten(document.body);
+    expect(document.querySelector("#paid")?.textContent?.trim()).toBe("Price $11.00");
+    expect(document.querySelector("#name")?.textContent).toBe("Sale Price Tag Mug");
+    keeper.restore();
+    expect(document.querySelector("#paid")?.textContent?.trim()).toBe("Sale Price $11.00");
+  });
+
   it("does nothing on a shop whose spoken prices name no sale", () => {
     const spokenPrice = spokenCard();
-    spokenPrices("etsy").shorten(document.body);
+    spokenPrices("bestbuy").shorten(document.body);
     expect(spokenPrice.textContent).toBe("Price Now $79.98 Was $129.00");
   });
 });

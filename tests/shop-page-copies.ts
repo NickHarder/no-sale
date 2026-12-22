@@ -206,6 +206,33 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
     keptIds: ["title", "paid"],
   },
   {
+    shop: "etsy",
+    title: "a listing whose share off and Limited time sale are two lines",
+    bodyHtml: `
+      <div id="listing-page-cart">
+        <p id="carts" class="wt-text-title-small wt-sem-text-critical">In 20+ carts</p>
+        <div data-buy-box-region="price"><p id="paid" class="wt-text-title-larger"><span class="wt-screen-reader-only">Price:</span>$12.59+</p></div>
+        <div class="wt-mb-xs-1 wt-display-flex-xs"><div><p id="share-off" class="wt-text-title-small wt-sem-text-monetary-value">30% off</p></div><span id="discount-and-countdown-separator" class="wt-sem-text-monetary-value">•</span><div id="sale-ending-soon-countdown"><p class="wt-text-title-small wt-sem-text-monetary-value">Limited time sale</p></div></div>
+      </div>`,
+    hiddenIds: [
+      "carts",
+      "share-off",
+      "discount-and-countdown-separator",
+      "sale-ending-soon-countdown",
+    ],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "etsy",
+    title: "a card's photo with a Popular now badge, and one with Bestseller",
+    bodyHtml: `
+      <a href="/listing/1"><img alt="A mug"><span><clg-signal id="popular">Popular now</clg-signal></span></a>
+      <a href="/listing/2"><img alt="A mug"><span><clg-signal id="bestseller">Bestseller</clg-signal></span></a>
+      <a id="menu" href="/popular"><span id="menu-words">Popular now</span></a>`,
+    hiddenIds: ["popular"],
+    keptIds: ["bestseller", "menu", "menu-words"],
+  },
+  {
     shop: "walmart",
     title: "a colour choice and a sponsored card, as a screen reader hears them",
     bodyHtml: `
