@@ -242,7 +242,7 @@ function writeStoreImage(fileName: string, image: Buffer): void {
 /** The part of the demo product page that shows the product and its price. */
 const PRODUCT_SELECTOR = "#product";
 
-/** The part of the demo search page that shows its three cards. */
+/** The part of the demo search page that shows its cards: two, at the width it is taken. */
 const SEARCH_SELECTOR = ".s-main-slot";
 
 /**
@@ -287,7 +287,7 @@ async function main(): Promise<void> {
   const searchWithPicture = await pictureOfDemoPage(
     extensionContext,
     DEMO_SEARCH_ADDRESS,
-    { width: 1120, height: 600 },
+    { width: 760, height: 600 },
     SEARCH_SELECTOR,
   );
   const offPopupPicture = await pictureOfPopupOffForShop(extensionContext, extensionId);

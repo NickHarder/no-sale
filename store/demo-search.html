@@ -20,6 +20,16 @@
       .a-price:not(.a-text-price) { font-size: 24px; font-weight: 500; }
       .was { color: #59636e; font-size: 13px; }
       .a-text-price[data-a-strike="true"] { text-decoration: line-through; }
+      /* The store images and the trailer show two results, large: the pictures are read small. */
+      @media (max-width: 800px) {
+        .s-main-slot { grid-template-columns: repeat(2, 1fr); gap: 20px; padding: 20px; }
+        [data-component-type="s-search-result"]:nth-child(n + 3) { display: none; }
+        .photo { height: 128px; }
+        h2 { font-size: 20px; margin-bottom: 4px; }
+        .a-badge { font-size: 15px; margin: 4px 0; }
+        .a-price:not(.a-text-price) { font-size: 34px; font-weight: 600; line-height: 1.25; }
+        .was { font-size: 17px; }
+      }
     </style>
   </head>
   <body>

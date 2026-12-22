@@ -4,7 +4,7 @@ title: No Sale's Chrome Web Store listing and privacy practices
 description: Every field of the Chrome Web Store listing for No Sale, drafted to the family's brand guide, and the privacy practices tab field by field, ready to paste; the owner approves the words and submits.
 tags: [store, release]
 status: draft
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T17:24:32Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T20:31:43Z }
 sources:
   - id: manifest
     resource: ../../src/manifest.json
@@ -46,11 +46,11 @@ name or mark appears, and the listing names the shops only in plain text, to say
 
 The “was” price is there to sell to you. No Sale hides it, so you ask one question: is it worth the price?
 
-- Hides the struck-through “was” price, the share saved and the deal badges on product pages.
+- Hides the struck-through “was” price, the share saved and the deal badges on product, category and deals pages.
 - Shows one plain price on every search result, cards added as you scroll included.
 - Hides hurry-up lines: “Only 3 left”, “1K+ bought in past month”, “Selling fast”. Keep them if you like.
 - Works on Amazon, Walmart, Target, Best Buy, eBay and Etsy.
-- Leaves the price you pay, coupons and offers for buying more exactly as the shop shows them.
+- Never changes the price you pay. Coupons, sale banners and offers for buying more stay as the shop shows them.
 - On Amazon, says when another seller has the same item new for less than the default seller, with a link to the offers.
 - Switches off in one click, everywhere or for one shop alone, and open shop tabs change at once. Alt+Shift+U opens the switch.
 - Prints a sale price in the shop's everyday ink, not in red or green.
@@ -89,10 +89,9 @@ to the single purpose, not used for creditworthiness or lending.
 
 # What only the owner can do
 
-- Register the Chrome Web Store developer account and pay its fee.
 - A trademark search for "No Sale".
 - Upload the promo trailer to YouTube (unlisted or public) and paste its address.
-- Publish the privacy page at the address above (the site's pull request adds it) and submit.
+- Submit in the Chrome Web Store dashboard; the privacy page is already at the address above.
 
 [^manifest]: The extension's manifest
 [^privacy-page]: The privacy page the extension carries
