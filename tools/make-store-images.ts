@@ -130,6 +130,34 @@ async function pictureOfDemoPage(
   return picture;
 }
 
+/**
+ * Take the part of the demo product page that No Sale changes, from the title down to the other
+ * sellers' line, without the photo and the details, so the prices read at the store's half size.
+ */
+async function pictureOfPriceArea(context: BrowserContext): Promise<Buffer> {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 720, height: 600 });
+  await page.goto(DEMO_PRODUCT_ADDRESS, { waitUntil: "load" });
+  await page.waitForTimeout(300);
+  const panelBox = await page.locator("#ppd").boundingBox();
+  const offersBox = await page.locator(".offers").boundingBox();
+  if (panelBox === null || offersBox === null) {
+    throw new Error("The demo product page has no price area.");
+  }
+  const marginPixels = 16;
+  const picture = await page.screenshot({
+    clip: {
+      x: panelBox.x - marginPixels,
+      y: panelBox.y - marginPixels,
+      width: panelBox.width + marginPixels * 2,
+      // The first detail starts 10 pixels under the sellers' line.
+      height: offersBox.y + offersBox.height + 10 - panelBox.y + marginPixels,
+    },
+  });
+  await page.close();
+  return picture;
+}
+
 /** Read `chrome.runtime.id` in the extension's isolated world on the demo product page. */
 async function idFromIsolatedWorld(context: BrowserContext): Promise<string> {
   const page = await context.newPage();
@@ -244,6 +272,7 @@ async function main(): Promise<void> {
     { width: 720, height: 600 },
     PRODUCT_SELECTOR,
   );
+  const priceAreaWithoutPicture = await pictureOfPriceArea(plainContext);
   await plainContext.close();
 
   const extensionContext = await openChromium(true);
@@ -254,6 +283,7 @@ async function main(): Promise<void> {
     { width: 720, height: 600 },
     PRODUCT_SELECTOR,
   );
+  const priceAreaWithPicture = await pictureOfPriceArea(extensionContext);
   const searchWithPicture = await pictureOfDemoPage(
     extensionContext,
     DEMO_SEARCH_ADDRESS,
@@ -304,8 +334,8 @@ async function main(): Promise<void> {
         "The “was” price, % off and deal badge go. A cheaper seller gets a plain line.",
         beforeAfterPictures(
           noSale,
-          dataAddressOf(productWithoutPicture),
-          dataAddressOf(productWithPicture),
+          dataAddressOf(priceAreaWithoutPicture),
+          dataAddressOf(priceAreaWithPicture),
           pictureAreaHeightInPixels.withSubline,
         ),
       ),
