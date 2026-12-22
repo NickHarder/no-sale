@@ -41,6 +41,7 @@ const PRESSURE_LINES: readonly (readonly [string, string])[] = [
   ["8 watched in the last 24 hours", "watching-now"],
   ["Selling fast", "hurry-words"],
   ["Almost gone!", "hurry-words"],
+  ["Popular now", "hurry-words"],
   ["Low stock", "hurry-words"],
   ["Ends in 04:12:33", "deal-ends"],
   ["Deal ends in 2h 15m", "deal-ends"],

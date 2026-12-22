@@ -1,6 +1,6 @@
 /**
  * The price paid where a shop writes the sale into the same piece of text. Most are sentences
- * for a screen reader, on two shops: Walmart's "Price Now $79.98 Was $129.00", on the card
+ * for a screen reader, on three shops: Etsy's "Sale Price $11.00", Walmart's "Price Now $79.98 Was $129.00", on the card
  * and in the name of its link, Amazon's "$19.97 with 90 percent savings". One is seen too: a Walmart product page's "Now $134.00". The
  * stylesheet cannot shorten a sentence, and hiding it would silence the price, so the content
  * script takes the sale's words out of the sentence and leaves the price: a shopper who listens
@@ -23,12 +23,14 @@ const SPOKEN_PRICE_SELECTORS: Readonly<Partial<Record<Shop, string>>> = {
     "a[link-identifier] > span > h3",
     "[data-testid='price-wrap'] [itemprop='price']",
   ].join(", "),
+  etsy: ".lc-price > .wt-screen-reader-only",
 };
 
 /** The sale's words inside a spoken price, each with what takes its place. */
 const SPOKEN_SALE_WORDS: readonly (readonly [RegExp, string])[] = [
   [/,?\s+was \$[\d,.]*\d/gi, ""],
   [/\bnow (?=\$)/gi, ""],
+  [/\bsale (?=price \$)/gi, ""],
   [
     /^((rollback|clearance|reduced price|(flash |holiday |early )?deal|low stock|in [\d,.]+k?\+? people's carts|[\d,.]+k?\+? bought since yesterday), )+/i,
     "",

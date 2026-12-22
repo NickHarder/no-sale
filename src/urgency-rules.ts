@@ -73,7 +73,7 @@ export const URGENCY_PATTERNS: readonly { readonly name: string; readonly patter
   {
     name: "hurry-words",
     pattern:
-      /^(selling fast|going fast|almost gone|low stock|limited stock|last one|last chance|hurry( up)?|high demand|popular right now|people want this|limited quantit(y|ies)( available| left)?)[.!]*$/i,
+      /^(selling fast|going fast|almost gone|low stock|limited stock|last one|last chance|hurry( up)?|high demand|popular( right)? now|people want this|limited quantit(y|ies)( available| left)?)[.!]*$/i,
   },
   {
     name: "deal-ends",
@@ -87,7 +87,7 @@ export const URGENCY_PATTERNS: readonly { readonly name: string; readonly patter
 ];
 
 /** The elements whose whole words can be a pressure line: short lines of text, not containers. */
-const CANDIDATE_SELECTOR = "span, div, p, li, small, strong, b, em, i, font";
+const CANDIDATE_SELECTOR = "span, div, p, li, small, strong, b, em, i, font, clg-signal";
 
 /** A word every pressure line has in one piece: text without one is passed over unread. */
 const TELLING_WORD_PATTERN =
@@ -105,6 +105,9 @@ const ACTIONABLE_SELECTOR = "a, button, input, select, textarea, [role='button']
  */
 const NAME_OR_REVIEW_SELECTOR =
   "h1, h2, h3, h4, h5, h6, [role='heading'], [itemprop='name'], #productTitle, [data-automation-id='product-title'], [data-test*='product-title'], [class*='product-title'], [class*='card__title'], [data-hook*='review'], [itemprop='review']";
+
+/** Etsy's badge on a card's photo: a label by nature, never the words of the link around it. */
+const BADGE_SELECTOR = "clg-signal";
 
 /** Money in a line: a line that names a price is about the price, and stays. */
 const MONEY_PATTERN = /[$€£¥]\s?\d|\d\s?[$€£¥]|\bUS ?\$/;
@@ -160,14 +163,16 @@ function holdsPricePaid(element: Element, pricePaidSelector: string): boolean {
 /**
  * Say whether a line sits in a control it would empty or misname if it went: any button or field,
  * and a link whose words it is, such as a menu's "Last chance". A link around a whole product card,
- * its price included, loses only the line.
+ * its price included, or a badge on a product's photo, loses only the line.
  */
 function isAControlsWords(element: Element): boolean {
   const control = element.closest(ACTIONABLE_SELECTOR);
   if (control === null) {
     return false;
   }
-  const isProductCard = control.matches("a") && MONEY_PATTERN.test(control.textContent ?? "");
+  const isProductCard =
+    control.matches("a") &&
+    (element.matches(BADGE_SELECTOR) || MONEY_PATTERN.test(control.textContent ?? ""));
   return !isProductCard || control.parentElement?.closest(ACTIONABLE_SELECTOR) != null;
 }
 
@@ -197,7 +202,8 @@ function largestLineAround(textPiece: Node, pricePaidSelector: string): UrgencyL
   let element = textPiece.parentElement;
   while (element !== null) {
     const words = shortWordsOf(element);
-    if (words === null) {
+    // What is around a text too long to be a line is longer still.
+    if (words === null || words.length > LONGEST_LINE_CHARACTERS) {
       break;
     }
     const kind = urgencyKindOf(words);
@@ -223,12 +229,12 @@ export function urgencyElements(root: Node, pricePaidSelector: string): UrgencyL
   const walker = page.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const lineByElement = new Map<Element, UrgencyLine>();
   while (walker.nextNode() !== null) {
-    const pieceText = walker.currentNode.nodeValue ?? "";
-    // A pressure line is short; a longer piece is a description, or a script.
-    if (pieceText.length > LONGEST_LINE_CHARACTERS * 2 || !TELLING_WORD_PATTERN.test(pieceText)) {
+    const piece = walker.currentNode as Text;
+    // A pressure line is short; a longer piece is a description, or a script, and is never copied.
+    if (piece.length > LONGEST_LINE_CHARACTERS * 2 || !TELLING_WORD_PATTERN.test(piece.data)) {
       continue;
     }
-    const line = largestLineAround(walker.currentNode, pricePaidSelector);
+    const line = largestLineAround(piece, pricePaidSelector);
     if (line !== null) {
       lineByElement.set(line.element, line);
     }

@@ -15,8 +15,8 @@
 # POSIX sh.
 set -u
 
-GITLEAKS_VERSION=8.28.0
-OASDIFF_VERSION=1.33.0
+GITLEAKS_VERSION=8.30.1
+OASDIFF_VERSION=1.46.0
 # A static build of ffmpeg 7.0.2, as the ffmpeg-static project republishes it under its release b6.1.1:
 # two files from GitHub's release servers, where a distribution's package brings a hundred.
 FFMPEG_RELEASE=b6.1.1
@@ -71,10 +71,10 @@ esac
 # for ffmpeg and ffprobe, whose release publishes none.
 release_of() {
   case "$1-$2" in
-    gitleaks-x64) echo "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb" ;;
-    gitleaks-arm64) echo "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz eff65261156100e5d94a6b3dec313d532fddfe19ae1590bf7a2b4f2699128356" ;;
-    oasdiff-x64) echo "https://github.com/oasdiff/oasdiff/releases/download/v$OASDIFF_VERSION/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz 43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247" ;;
-    oasdiff-arm64) echo "https://github.com/oasdiff/oasdiff/releases/download/v$OASDIFF_VERSION/oasdiff_${OASDIFF_VERSION}_linux_arm64.tar.gz 4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae" ;;
+    gitleaks-x64) echo "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" ;;
+    gitleaks-arm64) echo "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080" ;;
+    oasdiff-x64) echo "https://github.com/oasdiff/oasdiff/releases/download/v$OASDIFF_VERSION/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9" ;;
+    oasdiff-arm64) echo "https://github.com/oasdiff/oasdiff/releases/download/v$OASDIFF_VERSION/oasdiff_${OASDIFF_VERSION}_linux_arm64.tar.gz 10b4eaab5e1f43021a9963b9087710b0603c430cb14b24c5897568cffce275a9" ;;
     ffmpeg-x64) echo "https://github.com/eugeneware/ffmpeg-static/releases/download/$FFMPEG_RELEASE/ffmpeg-linux-x64.gz bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa" ;;
     ffmpeg-arm64) echo "https://github.com/eugeneware/ffmpeg-static/releases/download/$FFMPEG_RELEASE/ffmpeg-linux-arm64.gz 754a678672298bc68156adff58aa7385a592c2b30b1d0ae8750c45c915c4bac0" ;;
     ffprobe-x64) echo "https://github.com/eugeneware/ffmpeg-static/releases/download/$FFMPEG_RELEASE/ffprobe-linux-x64.gz 25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067" ;;
