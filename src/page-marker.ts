@@ -14,7 +14,7 @@ import {
 } from "./other-shops-rules.ts";
 import { pricePaidSelectorForShop } from "./shop-rules.ts";
 import type { Shop } from "./shops.ts";
-import { shortWordsOf, wholeLineAround } from "./text-lines.ts";
+import { lineTest, shortWordsOf, wholeLineAround } from "./text-lines.ts";
 import { URGENCY_ATTRIBUTE, urgencyElements } from "./urgency-rules.ts";
 
 /** An element that carries either mark. */
@@ -76,38 +76,64 @@ function partsToRead(changedElements: ReadonlySet<Element>): Element[] {
     return false;
   };
   const parts = new Set<Element>();
+  const isLine = lineTest();
   for (const element of changedElements) {
     if (!element.isConnected || isInsideAnotherChange(element)) {
       continue;
     }
     // A marked element around the change is read whole: its words are no longer what they were.
-    parts.add(wholeLineAround(element.closest(ANY_MARK_SELECTOR) ?? element));
+    parts.add(wholeLineAround(element.closest(ANY_MARK_SELECTOR) ?? element, isLine));
   }
   return Array.from(parts);
 }
 
+/** What has changed on a page since it was last read. */
+interface Changes {
+  /** The elements to read again. */
+  readonly elements: Set<Element>;
+  /**
+   * Those elements, and the ones inside them that changed since: they are read with them, so a
+   * change there needs no look of its own. A loading page arrives as thousands of such changes.
+   */
+  readonly readAnyway: Set<Node>;
+}
+
+/** Note an element to read again. */
+function noteElement(element: Element, changes: Changes): void {
+  changes.elements.add(element);
+  changes.readAnyway.add(element);
+}
+
 /** Note what a change touched: the elements added, or the element whose own words changed. */
-function noteChange(mutation: MutationRecord, changedElements: Set<Element>): void {
+function noteChange(mutation: MutationRecord, changes: Changes): void {
+  if (changes.readAnyway.has(mutation.target)) {
+    return;
+  }
+  const parent = mutation.target.parentNode;
+  if (parent !== null && changes.readAnyway.has(parent)) {
+    changes.readAnyway.add(mutation.target);
+    return;
+  }
   const target =
     mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
   if (target === null) {
     return;
   }
   if (mutation.type === "characterData") {
-    changedElements.add(target);
+    noteElement(target, changes);
     return;
   }
-  const addedNodes = Array.from(mutation.addedNodes);
-  for (const addedNode of addedNodes) {
+  let hasOwnWordsChanged = mutation.removedNodes.length > 0;
+  for (const addedNode of mutation.addedNodes) {
     if (addedNode instanceof Element) {
-      changedElements.add(addedNode);
+      noteElement(addedNode, changes);
+    } else if (addedNode instanceof Text && addedNode.data.trim() !== "") {
+      hasOwnWordsChanged = true;
     }
   }
-  const hasOwnWordsChanged =
-    mutation.removedNodes.length > 0 || addedNodes.some((node) => node.nodeType === Node.TEXT_NODE);
   // Only a line becomes other words by losing or gaining a piece: a list that lost a card has not.
   if (hasOwnWordsChanged && (target.matches(ANY_MARK_SELECTOR) || shortWordsOf(target) !== null)) {
-    changedElements.add(target);
+    noteElement(target, changes);
   }
 }
 
@@ -130,7 +156,11 @@ export function pageMarker(
   shop: Shop,
   afterMarking: (parts: readonly Element[]) => void,
 ): PageMarker {
-  const changedElements = new Set<Element>();
+  const changes: Changes = { elements: new Set(), readAnyway: new Set() };
+  const forgetChanges = (): void => {
+    changes.elements.clear();
+    changes.readAnyway.clear();
+  };
   let isFollowing = false;
   let isFrameRequested = false;
   const readParts = (parts: readonly Element[]): void => {
@@ -141,17 +171,17 @@ export function pageMarker(
   };
   const readChanges = (): void => {
     isFrameRequested = false;
-    const parts = partsToRead(changedElements);
-    changedElements.clear();
+    const parts = partsToRead(changes.elements);
+    forgetChanges();
     if (isFollowing) {
       readParts(parts);
     }
   };
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
-      noteChange(mutation, changedElements);
+      noteChange(mutation, changes);
     }
-    if (!isFrameRequested && changedElements.size > 0) {
+    if (!isFrameRequested && changes.elements.size > 0) {
       isFrameRequested = true;
       requestAnimationFrame(readChanges);
     }
@@ -172,7 +202,7 @@ export function pageMarker(
     stop(): void {
       isFollowing = false;
       observer.disconnect();
-      changedElements.clear();
+      forgetChanges();
     },
   };
 }
