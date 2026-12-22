@@ -6,7 +6,11 @@
 The bundle check holds every link to a file; nothing reads an `https://` address, and one can rot
 unnoticed. This reads each address in README.md, HANDOFF.md, AGENTS.md and the bundle under docs/,
 asks it once, and reports each that does not answer: a status of 400 or more, or no answer at all.
-A reserved name (example.com, .invalid, .test, localhost) is a placeholder, and is left alone.
+A reserved name (example.com, .invalid, .test, localhost) is a placeholder, and is left alone; so is
+a pattern of addresses, one with a `*` or a `…` in it.
+
+A site that turns a script away (403, 429 or 503) has answered, and says nothing of the page: large
+shops do so to every robot. Each is named in a note, and is not a dead address.
 
 The repository's own addresses on GitHub (its page, its clone address, a pull request, an issue, a
 release, a commit, a file) are asked of GitHub's API with GITHUB_TOKEN: a private repository's pages
@@ -16,7 +20,7 @@ else the one the origin names. Without a token they are not asked, and a note sa
 It changes nothing. It needs the network and the standard library alone, so it is never part of the
 gate; on GitHub, .github/workflows/pins.yml runs it every week beside the pin check, with its token.
 
-Exit 0: every address answers. Exit 1: one or more do not, one line each. Exit 2: no document to
+Exit 0: no address is dead. Exit 1: one or more do not, one line each. Exit 2: no document to
 read.
 """
 
@@ -41,9 +45,13 @@ TRAILING_PUNCTUATION: Final = ".,;:!?"
 PLACEHOLDER_HOSTS: Final = re.compile(
     r"^https?://(?:[\w.-]*\.)?(?:example\.(?:com|org|net)|localhost|127\.0\.0\.1)(?::\d+)?(?:/|$)"
     r"|^https?://[\w.-]+\.(?:invalid|test|example|localhost)(?::\d+)?(?:/|$)"
+    r"|[*…]"
 )
 REQUEST_TIMEOUT_SECONDS: Final = 20
 FIRST_ERROR_STATUS: Final = 400
+# A site that answers a script so may still show the page to a person.
+TURNED_AWAY_STATUSES: Final = frozenset({403, 429, 503})
+HTTP_OK: Final = 200
 USER_AGENT: Final = "ai-kit check_links (a document's link, asked once a week)"
 GITHUB_ADDRESS: Final = re.compile(
     r"^https://github\.com/(?P<repository>[\w.-]+/[\w.-]+?)(?:\.git)?(?P<page>/[^?#]*)?(?:[?#].*)?$"
@@ -77,7 +85,7 @@ def addresses_in(text: str) -> list[str]:
     found = [
         matched.group(0).rstrip(TRAILING_PUNCTUATION) for matched in ADDRESS_PATTERN.finditer(text)
     ]
-    return list(dict.fromkeys(address for address in found if not PLACEHOLDER_HOSTS.match(address)))
+    return list(dict.fromkeys(address for address in found if not PLACEHOLDER_HOSTS.search(address)))
 
 
 def addresses_by_document(documents: Iterable[tuple[str, str]]) -> dict[str, list[str]]:
@@ -203,6 +211,19 @@ def not_answering(named: dict[str, list[str]], ask: Ask) -> list[str]:
     return lines
 
 
+def telling_about_refusals(ask: Ask, refused: list[str]) -> Ask:
+    """Return an ask that notes each address whose site turned the script away, as answered."""
+
+    def ask_and_note(address: str) -> tuple[int | None, str]:
+        status, reason = ask(address)
+        if status in TURNED_AWAY_STATUSES:
+            refused.append(f"{address} answered {status}")
+            return HTTP_OK, ""
+        return status, reason
+
+    return ask_and_note
+
+
 def main() -> int:
     """Print what does not answer, and say whether anything did not."""
     parser = argparse.ArgumentParser(
@@ -220,7 +241,9 @@ def main() -> int:
     )
     repository = repository_named(dict(os.environ), origin_url(arguments.root))
     own, others = split_own(named, repository)
-    rotten_elsewhere = not_answering(others, ask_the_network)
+    refused: list[str] = []
+    rotten_elsewhere = not_answering(others, telling_about_refusals(ask_the_network, refused))
+    sys.stdout.write("".join(f"note: {line}: not open to a script\n" for line in refused))
     token = os.environ.get("GITHUB_TOKEN", "")
     rotten_own = (
         not_answering(own, through_the_api(repository, ask_the_api_with(token)))
@@ -239,7 +262,7 @@ def main() -> int:
         sys.stdout.write("".join(f"rotten: {line}\n" for line in rotten))
         sys.stdout.write(f"check_links: {len(rotten)} of {asked} address(es) do not answer\n")
         return EXIT_SOME_DO_NOT
-    sys.stdout.write(f"check_links: every address answers ({asked} asked)\n")
+    sys.stdout.write(f"check_links: no address is dead ({asked} asked)\n")
     return EXIT_ALL_ANSWER
 
 
