@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  One made-up bag for the promo videos: its picture, its price, the share off and the crossed-out
+  price, in Amazon's markup for them, with no shop's look, name or mark. tools/promo-shots.ts serves
+  it at an amazon.com address so the real extension acts on it, and tools/make-promo-videos.ts draws
+  the same card on the stage from this file, so the card that is cut and the real page match.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Trailhead 24 L Daypack</title>
+    <style>
+      body { margin: 0; background: #fff; }
+      .bag-card { position: relative; box-sizing: border-box; width: 900px; height: 440px; padding: 40px; display: flex; gap: 60px; align-items: center; background: #fff; color: #1f2328; font: 16px/1.1 system-ui, sans-serif; }
+      .bag-photo { flex: none; width: 360px; height: 360px; border-radius: 16px; background: #eef0f2; display: grid; place-items: center; }
+      .bag-prices { height: 210px; }
+      .priceToPay { display: block; font-size: 108px; font-weight: 700; letter-spacing: -0.03em; }
+      .bag-framing { display: flex; align-items: center; gap: 22px; height: 60px; margin-top: 22px; white-space: nowrap; }
+      .savingsPercentage { color: #c4332d; font-size: 52px; font-weight: 700; }
+      .basisPrice { color: #59636e; font-size: 40px; }
+      .a-text-price[data-a-strike="true"] { text-decoration: line-through; }
+      .a-offscreen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      @media (max-width: 760px) {
+        .bag-card { width: 600px; height: 760px; flex-direction: column; gap: 36px; }
+        .bag-photo { width: 520px; height: 400px; }
+        .bag-prices { width: 520px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="bag-card" id="ppd">
+      <div class="bag-photo">
+        <svg width="250" height="298" viewBox="0 0 210 250" aria-hidden="true">
+          <path d="M70 40 C70 10 140 10 140 40" fill="none" stroke="#3f6b5e" stroke-width="10" />
+          <rect x="30" y="40" width="150" height="200" rx="40" fill="#4f8a77" />
+          <rect x="55" y="130" width="100" height="80" rx="18" fill="#3f6b5e" />
+          <rect x="70" y="150" width="70" height="8" rx="4" fill="#9cc7b8" />
+        </svg>
+      </div>
+      <div class="bag-prices" id="corePriceDisplay_desktop_feature_div">
+        <span class="a-price priceToPay"><span class="a-offscreen">$49.99</span><span aria-hidden="true">$49.99</span></span>
+        <div class="bag-framing">
+          <span class="savingsPercentage" id="bag-off">-38%</span>
+          <div class="basisPrice" id="bag-was">Was <span class="a-price a-text-price" data-a-strike="true">$79.99</span></div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
