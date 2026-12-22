@@ -54,6 +54,15 @@ describe("spokenPrices", () => {
     expect(document.querySelector("[itemprop='price']")?.textContent).toBe("$17.99");
   });
 
+  it("takes the share saved out of Amazon's product summary, and leaves its price", () => {
+    document.body.innerHTML = `
+      <div id="a-popover-pqvOverlay"><h2 id="pqv-price">Price</h2>
+      <p id="paid"><span>One-time purchase: $89.99</span> 31% Savings </p></div><p id="review">31% Savings</p>`;
+    spokenPrices("amazon").shorten(document.body);
+    expect(document.querySelector("#paid")?.textContent?.trim()).toBe("One-time purchase: $89.99");
+    expect(document.querySelector("#review")?.textContent).toBe("31% Savings");
+  });
+
   it("leaves words the shop has written since", () => {
     const spokenPrice = spokenCard();
     const keeper = spokenPrices("walmart");

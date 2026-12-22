@@ -842,3 +842,29 @@ describe("a shop that writes its page late, end to end", () => {
     }
   });
 });
+
+describe("the price a screen reader says on Amazon, end to end", () => {
+  it("names no sale while the page is still loading", async ({ expect }) => {
+    const context = await openChromium(true);
+    try {
+      const slowPageAddress = "https://www.amazon.com/dp/B0SLOWPAGE";
+      await context.route(slowPageAddress, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><html><head><title>Slow</title></head><body>
+            <span id="apex-pricetopay-accessibility-label"> $89.97 with 25 percent savings </span>
+            <img alt="" src="https://www.amazon.com/never-answers.png"></body></html>`,
+        }),
+      );
+      // The picture is never answered, so the page never finishes loading.
+      await context.route("https://www.amazon.com/never-answers.png", () => undefined);
+      const page = await context.newPage();
+      await page.goto(slowPageAddress, { waitUntil: "domcontentloaded" });
+      const spokenPrice = page.locator("#apex-pricetopay-accessibility-label");
+      await expect.poll(async () => (await spokenPrice.textContent())?.trim()).toBe("$89.97");
+      expect(await page.evaluate(() => document.readyState)).toBe("interactive");
+    } finally {
+      await context.close();
+    }
+  });
+});

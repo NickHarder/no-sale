@@ -6,14 +6,15 @@
  * script takes the sale's words out of the sentence and leaves the price: a shopper who listens
  * judges the price on its own too. Switched off, the shop's own words go back.
  *
- * It changes only once the page has loaded: a page still being
+ * It waits, on every shop but Amazon, until the page has loaded: a page still being
  * put together by the shop's own code would take the change for an error and draw itself again.
  */
 import type { Shop } from "./shops.ts";
 
 /** The elements of each shop that hold a spoken price with the sale in it. */
 const SPOKEN_PRICE_SELECTORS: Readonly<Partial<Record<Shop, string>>> = {
-  amazon: "#apex-pricetopay-accessibility-label, .apex-pricetopay-accessibility-label",
+  amazon:
+    "#apex-pricetopay-accessibility-label, .apex-pricetopay-accessibility-label, #pqv-price ~ p",
   walmart: [
     "[data-testid='unified-global-product-price-a11y-text']",
     "[data-test-id='gpt-price-flex-container'] > [data-test-id='gpt-main-price-display'] + span",
@@ -33,6 +34,7 @@ const SPOKEN_SALE_WORDS: readonly (readonly [RegExp, string])[] = [
     "",
   ],
   [/\s+with \d+ percent savings/gi, ""],
+  [/^\s*\d+% savings\s*$/i, " "],
 ];
 
 /**

@@ -214,6 +214,13 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     countsThePage: true,
   },
   {
+    name: "product-summary",
+    selector: `${WHILE_SWITCHED_ON} :is(#pqv-price-list-price, #pqv-price-deal-end-time)${NEVER_THE_PRICE_PAID}`,
+    reason:
+      'The "List Price" and "Deal ends" of the product summary that Shift+Alt+D, or a link for screen readers, opens.',
+    countsThePage: true,
+  },
+  {
     name: "card-deal-badge-link",
     selector: `${SEARCH_RESULTS} a:has(.a-badge[data-a-badge-type='deal']):not(:has(img))${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
     reason:

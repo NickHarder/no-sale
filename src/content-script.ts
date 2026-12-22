@@ -7,7 +7,7 @@
  *    off, so the page shows as sent. A switch it cannot read leaves the page changed, as before.
  * 2. While on, it marks what only words tell apart, pressure lines and some shops' sale badges, for
  *    the stylesheet to hide, as the page is built and as it changes (`page-marker.ts`), and once
- *    the page has loaded takes the sale out of the price a screen reader says (`spoken-prices.ts`).
+ *    the page has loaded (on Amazon at once) takes the sale out of the price a screen reader says (`spoken-prices.ts`).
  * 3. On an Amazon product page, while on, it reads the price paid and Amazon's own "Other sellers
  *    on Amazon" box, and when another seller has the item new for less it puts one line under
  *    the price saying so, with a link to Amazon's offers (`other-offers.ts`). This line is the
@@ -68,8 +68,11 @@ const PAGE_SHOP = currentShop();
 /** Whether No Sale is on for this page's shop, as last read; on until the switch says otherwise. */
 let isOnForThisPage = true;
 
-/** Whether the page has loaded and its own code has had a moment to take it over. */
-let isPageSettled = false;
+/**
+ * Whether the page's own code would leave a changed text alone: at once on Amazon, whose prices come
+ * written in the page; elsewhere once it has loaded and its code has had a moment to take it over.
+ */
+let isPageSettled = PAGE_SHOP === "amazon";
 
 /** What a screen reader says of this page's prices. */
 const PAGE_SPOKEN_PRICES = spokenPrices(PAGE_SHOP);
