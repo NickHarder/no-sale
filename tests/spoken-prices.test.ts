@@ -1,0 +1,64 @@
+// @vitest-environment happy-dom
+/**
+ * What a screen reader says of the price paid (`src/spoken-prices.ts`): the price alone, with the
+ * sale's words gone, and the shop's own words back when No Sale is switched off.
+ */
+import { describe, expect, it } from "vitest";
+
+import { spokenPrices, withoutSaleWords } from "../src/spoken-prices.ts";
+
+describe("withoutSaleWords", () => {
+  it("leaves the price paid and takes the sale out of each shop's sentence", () => {
+    expect(withoutSaleWords("Price Now $79.98 Was $129.00")).toBe("Price $79.98");
+    expect(withoutSaleWords("current price Now $1,134.00, Was $1,149.00")).toBe(
+      "current price $1,134.00",
+    );
+    expect(withoutSaleWords("Sage, $59.00, was $69.00, Condition New")).toBe(
+      "Sage, $59.00, Condition New",
+    );
+    expect(withoutSaleWords("In 1K+ people's carts, Rollback, Air Fryer $44.96 Was $49.96")).toBe(
+      "Air Fryer $44.96",
+    );
+    expect(withoutSaleWords("$19.97 with 90 percent savings")).toBe("$19.97");
+  });
+
+  it("leaves a sentence with no sale as it is", () => {
+    for (const sentence of ["Price $139.00", "Sage, $59.00, Condition New", "$19.97"]) {
+      expect(withoutSaleWords(sentence)).toBe(sentence);
+    }
+  });
+});
+
+describe("spokenPrices", () => {
+  /** Give the page one Walmart card's spoken price. */
+  function spokenCard(): Element {
+    document.body.innerHTML = `<span data-testid="unified-global-product-price-a11y-text">Price Now $79.98 Was $129.00</span>`;
+    return document.querySelector("span") as Element;
+  }
+
+  it("shortens, and gives the shop's words back", () => {
+    const spokenPrice = spokenCard();
+    const keeper = spokenPrices("walmart");
+    keeper.shorten(document.body);
+    expect(spokenPrice.textContent).toBe("Price $79.98");
+    keeper.restore();
+    expect(spokenPrice.textContent).toBe("Price Now $79.98 Was $129.00");
+  });
+
+  it("leaves words the shop has written since", () => {
+    const spokenPrice = spokenCard();
+    const keeper = spokenPrices("walmart");
+    keeper.shorten(document.body);
+    if (spokenPrice.firstChild !== null) {
+      spokenPrice.firstChild.nodeValue = "Price $90.00";
+    }
+    keeper.restore();
+    expect(spokenPrice.textContent).toBe("Price $90.00");
+  });
+
+  it("does nothing on a shop whose spoken prices name no sale", () => {
+    const spokenPrice = spokenCard();
+    spokenPrices("etsy").shorten(document.body);
+    expect(spokenPrice.textContent).toBe("Price Now $79.98 Was $129.00");
+  });
+});

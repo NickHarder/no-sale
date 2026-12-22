@@ -31,11 +31,18 @@ const SOURCE_FOLDER = join(REPOSITORY_ROOT, "src");
 /** Where the built extension goes; it is rebuilt whole each time. */
 const BUILT_EXTENSION_FOLDER = join(REPOSITORY_ROOT, "dist");
 
-/** Bundle one entry of `src/` into one classic script in `dist/`. */
+/**
+ * Bundle one entry of `src/` into one classic script in `dist/`, without its comments and spacing,
+ * which every shop page would otherwise read. Names are kept, so the store's reviewer can read it.
+ */
 async function bundleScript(entryFileName: string, builtFileName: string): Promise<void> {
   const bundle = await rolldown({ input: join(SOURCE_FOLDER, entryFileName) });
   try {
-    await bundle.write({ file: join(BUILT_EXTENSION_FOLDER, builtFileName), format: "iife" });
+    await bundle.write({
+      file: join(BUILT_EXTENSION_FOLDER, builtFileName),
+      format: "iife",
+      minify: { compress: true, mangle: false, codegen: { removeWhitespace: true } },
+    });
   } finally {
     await bundle.close();
   }

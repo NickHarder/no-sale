@@ -9,7 +9,7 @@
  *
  * It reads nothing but the switch and sends nothing anywhere (the audit's SEC-04).
  */
-import { isOnForShop, SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
+import { SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
 
 /** The badge shown on the toolbar icon while No Sale is off. */
 const OFF_BADGE_TEXT = "off";
@@ -21,11 +21,11 @@ const ON_TITLE = "No Sale";
 const OFF_TITLE = "No Sale is off: discounts are showing";
 
 /** The badge's colour, the family's muted grey. */
-const OFF_BADGE_COLOUR = "#6b6f7b";
+const OFF_BADGE_COLOUR = "#666a76";
 
 /** Draw the badge and title for a switch. */
 async function drawTheBadge(switchState: SwitchState | null): Promise<void> {
-  const isOn = isOnForShop(switchState, "amazon");
+  const isOn = switchState === null || switchState.isOn;
   await chrome.action.setBadgeText({ text: isOn ? "" : OFF_BADGE_TEXT });
   await chrome.action.setBadgeBackgroundColor({ color: OFF_BADGE_COLOUR });
   await chrome.action.setTitle({ title: isOn ? ON_TITLE : OFF_TITLE });

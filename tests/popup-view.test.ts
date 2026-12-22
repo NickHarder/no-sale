@@ -36,7 +36,7 @@ describe("offDurationText", () => {
 
 describe("popupView", () => {
   it("shows On, no time off, and the count", () => {
-    const view = popupView(DEFAULT_SWITCH_STATE, 37, 0);
+    const view = popupView(DEFAULT_SWITCH_STATE, 37, 0, null, []);
     expect(view.switchText).toBe("On");
     expect(view.isSwitchReadable).toBe(true);
     expect(view.offForText).toBeNull();
@@ -44,22 +44,28 @@ describe("popupView", () => {
   });
 
   it("says one page in the singular", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, 1, 0).countText).toBe("1 page changed");
+    expect(popupView(DEFAULT_SWITCH_STATE, 1, 0, null, []).countText).toBe("1 page changed");
   });
 
   it("says nothing has been changed yet", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0).countText).toBe("No pages changed yet.");
+    expect(popupView(DEFAULT_SWITCH_STATE, 0, 0, null, []).countText).toBe("No pages changed yet.");
   });
 
   it("shows Off and how long, while off", () => {
     const offState = turnedOff(DEFAULT_SWITCH_STATE, 0);
-    const view = popupView(offState, 37, 2 * ONE_DAY_MILLISECONDS + 3 * ONE_HOUR_MILLISECONDS);
+    const view = popupView(
+      offState,
+      37,
+      2 * ONE_DAY_MILLISECONDS + 3 * ONE_HOUR_MILLISECONDS,
+      null,
+      [],
+    );
     expect(view.switchText).toBe("Off");
     expect(view.offForText).toBe("Off for 2 days, 3 hours.");
   });
 
   it("says the setting could not be read, and that pages are changed as before", () => {
-    const view = popupView(null, 37, 0);
+    const view = popupView(null, 37, 0, null, []);
     expect(view.isSwitchReadable).toBe(false);
     expect(view.errorText).toBe(
       "Couldn't read the setting, so pages are still changed. Reopen to retry.",
@@ -67,11 +73,28 @@ describe("popupView", () => {
   });
 
   it("says the count is not available when it cannot be read", () => {
-    expect(popupView(DEFAULT_SWITCH_STATE, null, 0).countText).toBe("Count unavailable.");
+    expect(popupView(DEFAULT_SWITCH_STATE, null, 0, null, []).countText).toBe("Count unavailable.");
+  });
+
+  it("offers the shop in front its own switch, by name, while the main switch is on", () => {
+    const onAmazon = popupView(DEFAULT_SWITCH_STATE, 0, 0, "amazon", []);
+    expect(onAmazon.shopLabel).toBe("On Amazon");
+    expect(onAmazon.isOnForShop).toBe(true);
+    expect(onAmazon.showsWhereItWorks).toBe(false);
+    const offOnBestBuy = popupView(DEFAULT_SWITCH_STATE, 0, 0, "bestbuy", ["bestbuy"]);
+    expect(offOnBestBuy.shopLabel).toBe("On Best Buy");
+    expect(offOnBestBuy.isOnForShop).toBe(false);
+  });
+
+  it("offers no shop switch while everything is off, or on a page of no shop", () => {
+    expect(popupView(turnedOff(DEFAULT_SWITCH_STATE, 0), 0, 0, "etsy", []).shopLabel).toBeNull();
+    const elsewhere = popupView(DEFAULT_SWITCH_STATE, 0, 0, null, []);
+    expect(elsewhere.shopLabel).toBeNull();
+    expect(elsewhere.showsWhereItWorks).toBe(true);
   });
 
   it("never shows money", () => {
-    const view = popupView(turnedOff(DEFAULT_SWITCH_STATE, 0), 37, ONE_DAY_MILLISECONDS);
+    const view = popupView(turnedOff(DEFAULT_SWITCH_STATE, 0), 37, ONE_DAY_MILLISECONDS, null, []);
     expect(JSON.stringify(view)).not.toMatch(/[$€£]|saved|sale|deal/i);
   });
 });

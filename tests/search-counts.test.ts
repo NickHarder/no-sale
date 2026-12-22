@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { searchCountsText, visitKindOf } from "../src/search-counts.ts";
+import { visitKindOf } from "../src/search-counts.ts";
 
 describe("visitKindOf", () => {
   it("reads Amazon's search page as a search", () => {
@@ -29,16 +29,5 @@ describe("visitKindOf", () => {
 
   it("reads any other page as other", () => {
     expect(visitKindOf("/gp/cart/view.html", "https://www.amazon.com/s?k=a")).toBe("other");
-  });
-});
-
-describe("searchCountsText", () => {
-  it("says both numbers, in the singular where one", () => {
-    expect(searchCountsText(1, 1)).toBe("1 search, 1 product opened");
-    expect(searchCountsText(12, 30)).toBe("12 searches, 30 products opened");
-  });
-
-  it("says nothing before the first search", () => {
-    expect(searchCountsText(0, 0)).toBeNull();
   });
 });
