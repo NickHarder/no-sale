@@ -4,7 +4,7 @@
  * pressure or a sale into an element, and comes off when it writes something else there, so no true
  * news stays hidden; a change reads the line it touches, not the page.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MARKED_FRAMING_ATTRIBUTE } from "../src/other-shops-rules.ts";
 import { type PageMarker, pageMarker } from "../src/page-marker.ts";
@@ -92,6 +92,41 @@ describe("the page marker", () => {
     await nextReading();
     expect(partsRead).toEqual([["HTML"], ["toast"]]);
     expect(isMarked("toast", URGENCY_ATTRIBUTE)).toBe(true);
+  });
+
+  it("reads a part that arrives a piece at a time once, as a page does while it loads", async () => {
+    followPage(`<div id="page"></div>`, "amazon");
+    const createTreeWalker = vi.spyOn(document, "createTreeWalker");
+    const list = document.createElement("div");
+    document.getElementById("page")?.append(list);
+    const cardCount = 200;
+    for (let cardIndex = 0; cardIndex < cardCount; cardIndex += 1) {
+      const card = document.createElement("div");
+      list.append(card);
+      card.append("\n");
+      card.append(document.createElement("span"));
+      card.lastElementChild?.append("Sent in a box");
+    }
+    list.lastElementChild?.lastElementChild?.replaceChildren("Only 3 left in stock");
+    await nextReading();
+    const walkCount = createTreeWalker.mock.calls.length;
+    createTreeWalker.mockRestore();
+    expect(list.querySelectorAll(`[${URGENCY_ATTRIBUTE}]`)).toHaveLength(1);
+    expect(walkCount).toBeLessThan(cardCount / 10);
+  });
+
+  it("reads a line moved out of a part just added", async () => {
+    followPage(`<div id="page"></div><div id="aside"></div>`, "amazon");
+    const added = document.createElement("div");
+    document.getElementById("page")?.append(added);
+    const line = document.createElement("span");
+    line.id = "moved";
+    added.append(line);
+    document.getElementById("aside")?.append(line);
+    line.append("Only 3 left in stock");
+    added.remove();
+    await nextReading();
+    expect(isMarked("moved", URGENCY_ATTRIBUTE)).toBe(true);
   });
 
   it("reads nothing once stopped, and the whole page when started again", async () => {

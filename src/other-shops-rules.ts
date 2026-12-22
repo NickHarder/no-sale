@@ -329,6 +329,12 @@ const ETSY: ShopFramingRules = {
       "[data-buy-box-region='price'] p:has(> .wt-text-strikethrough)",
       "A listing's struck-through \"Original Price\", with its screen reader's copy.",
     ),
+    shopRule(
+      ETSY_PRICE_PAID,
+      "etsy-listing-limited-time",
+      ":is(#sale-ending-soon-countdown, #discount-and-countdown-separator)",
+      'A listing\'s "Limited time sale" and the dot between it and "30% off".',
+    ),
   ],
   textRules: [
     {
