@@ -2,45 +2,32 @@
  * The content script, which runs on every page of a shop No Sale works on (`src/shops.ts`) from its
  * very start (`document_start`):
  *
- * 1. It reads the switch. Only when the shopper has switched No Sale off does it put the
- *    switched-off mark on the page, which turns every rule of the stylesheet off, so Amazon's page
- *    shows as sent. A switch it cannot read leaves the page changed, as before.
- * 2. Once the page is parsed, and only while on, it asks whether any rule matched and, if one did,
- *    adds one to the count of pages changed; and it counts a search, or a product page opened from
- *    a search, for phase 4's signal (DR-03), from the address and the page it came from alone.
- *
- * 3. While the page is open, it follows the switch: turned off or on from the popup, the mark is put
- *    on or taken off at once, so an open tab shows the change without a reload. A page turned on
- *    this way is not counted; it was not loaded with No Sale on.
- *    It also puts the shopper's choice about pressure lines on the page (`pressure-settings.ts`)
- *    and follows it the same way.
- * 4. On every shop, it reads the words of short lines of text and marks the pressure among them
- *    ("Only 3 left in stock", "1K+ bought in past month", "In 20+ carts"; `urgency-rules.ts`),
- *    once the page is parsed and then as cards arrive; the stylesheet hides what is marked.
- *    On a shop whose badges its markup does not tell apart (every shop but Amazon), it reads the
- *    words of the elements the shop's text rules name and marks the sale framing among them, once
- *    the page is parsed and then as cards arrive (`other-shops-rules.ts`). It marks whether the
- *    switch is on or off: the stylesheet hides what is marked only while it is on.
- * 5. On an Amazon product page, while on, it reads the price paid and Amazon's own "Other sellers
+ * 1. It reads the switch and the shops turned off one by one. Only when No Sale is off for this
+ *    shop does it put the switched-off mark on the page, which turns every rule of the stylesheet
+ *    off, so the page shows as sent. A switch it cannot read leaves the page changed, as before.
+ * 2. While on, it marks what only words tell apart, pressure lines and some shops' sale badges, for
+ *    the stylesheet to hide, as the page is built and as it changes (`page-marker.ts`), and once
+ *    the page has loaded takes the sale out of the price a screen reader says (`spoken-prices.ts`).
+ * 3. On an Amazon product page, while on, it reads the price paid and Amazon's own "Other sellers
  *    on Amazon" box, and when another seller has the item new for less it puts one line under
- *    the price saying so, with a link to Amazon's offers (`other-offers.ts`). It reads them again
- *    as the page changes, and takes the line away when switched off. This line is the only thing
- *    No Sale adds to a shop's page.
+ *    the price saying so, with a link to Amazon's offers (`other-offers.ts`). This line is the
+ *    only thing No Sale adds to a shop's page.
+ * 4. A page loaded while on is counted once if a rule hid anything on it; and on Amazon a search,
+ *    or a product page opened from a search, for phase 4's signal (DR-03), from the address and
+ *    the page it came from alone.
+ * 5. While the page is open, it follows the switch, the shops turned off and the shopper's choice
+ *    about pressure lines (`pressure-settings.ts`), so an open tab changes at once, with no reload.
+ *    Switched off, it reads nothing more of the page.
+ * 6. It tells No Sale's own popup which shop the page is, when asked.
  *
  * It hides nothing itself: the shop's stylesheet in the manifest has hidden the framing it can
- * name before the page was drawn (the architecture's DV-01), and hides what is marked. It reads
- * nothing of the page but that one yes or no, the words of the badges its rules name, the two
- * prices the other-offer line compares, the page's
- * path and whether it was opened from Amazon's search, and keeps nothing but three numbers (the
- * audit's SEC-01 and SEC-04).
+ * name before the page was drawn (the architecture's DV-01), and hides what is marked. What it
+ * reads of the page stays in the page: it keeps nothing but three numbers (the audit's SEC-01 and
+ * SEC-04).
  */
 
 import { drawOtherOfferLine } from "./other-offers.ts";
-import {
-  MARKED_FRAMING_ATTRIBUTE,
-  OTHER_SHOPS_RULES,
-  textFramingElements,
-} from "./other-shops-rules.ts";
+import { pageMarker } from "./page-marker.ts";
 import { PAGES_CHANGED_COUNT_KEY, pagesChangedCountFrom } from "./pages-changed-count.ts";
 import {
   markPressureChoice,
@@ -53,10 +40,11 @@ import {
   SEARCHES_COUNT_KEY,
   visitKindOf,
 } from "./search-counts.ts";
-import { isOnForShop, SWITCH_STATE_KEY, type SwitchState, switchStateFrom } from "./settings.ts";
-import { pricePaidSelectorForShop, stylesheetRulesForShop } from "./shop-rules.ts";
+import { isOnForShop, SWITCH_STATE_KEY, switchStateFrom } from "./settings.ts";
+import { stylesheetRulesForShop } from "./shop-rules.ts";
 import { type Shop, shopOfHost } from "./shops.ts";
-import { URGENCY_ATTRIBUTE, urgencyElements } from "./urgency-rules.ts";
+import { SHOPS_OFF_KEY, shopsOffFrom, WHICH_SHOP_QUESTION } from "./shops-off.ts";
+import { spokenPrices } from "./spoken-prices.ts";
 
 /** Thrown when the content script runs on a host the manifest should not have given it. */
 class UnknownShopError extends Error {
@@ -80,6 +68,12 @@ const PAGE_SHOP = currentShop();
 /** Whether No Sale is on for this page's shop, as last read; on until the switch says otherwise. */
 let isOnForThisPage = true;
 
+/** Whether the page has loaded and its own code has had a moment to take it over. */
+let isPageSettled = false;
+
+/** What a screen reader says of this page's prices. */
+const PAGE_SPOKEN_PRICES = spokenPrices(PAGE_SHOP);
+
 /** On Amazon, draw, change or take away the line about a cheaper new offer (`other-offers.ts`). */
 function drawOtherOffer(): void {
   if (PAGE_SHOP === "amazon" && document.readyState !== "loading") {
@@ -87,60 +81,16 @@ function drawOtherOffer(): void {
   }
 }
 
-/**
- * Mark the pressure lines in a page or a part just added, and on every shop but Amazon the sale
- * framing its text rules find, and say whether any was found.
- */
-function markTextFraming(root: ParentNode): boolean {
-  const pressureLines = urgencyElements(root, pricePaidSelectorForShop(PAGE_SHOP));
-  for (const pressureLine of pressureLines) {
-    pressureLine.element.setAttribute(URGENCY_ATTRIBUTE, pressureLine.kind);
-  }
-  if (PAGE_SHOP === "amazon") {
-    return pressureLines.length > 0;
-  }
-  const framingElements = textFramingElements(root, OTHER_SHOPS_RULES[PAGE_SHOP]);
-  for (const framingElement of framingElements) {
-    framingElement.setAttribute(MARKED_FRAMING_ATTRIBUTE, "");
-  }
-  return framingElements.length > 0 || pressureLines.length > 0;
-}
-
-/** Mark cards as the shop adds them, a frame at a time, for as long as the page is open. */
-function markTextFramingAsCardsArrive(): void {
-  const addedElements = new Set<Element>();
-  let isFrameRequested = false;
-  const markAdded = (): void => {
-    isFrameRequested = false;
-    const elementsToMark = Array.from(addedElements).filter((element) => element.isConnected);
-    addedElements.clear();
-    for (const element of elementsToMark) {
-      // The rules read an element's own words: a badge whose words were just written is read
-      // through its parent, so a candidate the change sits inside is read again too.
-      markTextFraming(element.parentElement ?? element);
+/** Marks this page's lines; after each reading, the spoken prices and the offers follow. */
+const PAGE_MARKER = pageMarker(PAGE_SHOP, (parts) => {
+  if (isPageSettled) {
+    for (const part of parts) {
+      PAGE_SPOKEN_PRICES.shorten(part);
     }
-    // A size or colour picked redraws the price and the other offers: read them again.
-    drawOtherOffer();
-  };
-  const observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      const changedElement =
-        mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
-      if (changedElement !== null) {
-        addedElements.add(changedElement);
-      }
-    }
-    if (!isFrameRequested && addedElements.size > 0) {
-      isFrameRequested = true;
-      requestAnimationFrame(markAdded);
-    }
-  });
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
-}
+  }
+  // A size or colour picked redraws the price and the other offers: read them again.
+  drawOtherOffer();
+});
 
 /** Resolve once the page's HTML has been parsed. */
 function whenPageIsParsed(): Promise<void> {
@@ -153,6 +103,24 @@ function whenPageIsParsed(): Promise<void> {
   return parsed;
 }
 
+/** How long after it loads a page is left to its own code, in milliseconds. */
+const SETTLING_MILLISECONDS = 1000;
+
+/** Resolve once the page has loaded and its own code has had a moment to take it over. */
+async function whenPageIsSettled(): Promise<void> {
+  if (document.readyState !== "complete") {
+    await new Promise<void>((resolve) => {
+      window.addEventListener("load", () => resolve(), { once: true });
+    });
+  }
+  await wait(SETTLING_MILLISECONDS);
+}
+
+/** Resolve after this long. */
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 /** Add one to a count kept in `chrome.storage.local`. */
 async function addOneTo(countKey: string): Promise<void> {
   const stored = await chrome.storage.local.get(countKey);
@@ -161,13 +129,27 @@ async function addOneTo(countKey: string): Promise<void> {
 }
 
 /**
- * Count the page: changed when the stylesheet hid framing or text framing was marked; on Amazon, a
- * search or a page opened from one (DR-03 is Amazon's signal).
+ * When to look for something hidden on the page, in milliseconds after it is parsed and after each
+ * look: some shops (Target, Walmart) write their prices seconds after the page itself.
  */
-async function countThisPage(hasMarkedFraming: boolean): Promise<void> {
-  if (hasMarkedFraming || pageHasSaleFraming(document, stylesheetRulesForShop(PAGE_SHOP))) {
-    await addOneTo(PAGES_CHANGED_COUNT_KEY);
+const LOOK_AGAIN_AFTER_MILLISECONDS: readonly number[] = [0, 1500, 4000, 8000];
+
+/** Count the page as changed, once, if a rule hides anything on it while No Sale is on. */
+async function countIfChanged(): Promise<void> {
+  for (const waitMilliseconds of LOOK_AGAIN_AFTER_MILLISECONDS) {
+    await wait(waitMilliseconds);
+    if (!isOnForThisPage) {
+      return;
+    }
+    if (pageHasSaleFraming(document, stylesheetRulesForShop(PAGE_SHOP))) {
+      await addOneTo(PAGES_CHANGED_COUNT_KEY);
+      return;
+    }
   }
+}
+
+/** On Amazon, count a search or a product page opened from one (DR-03 is Amazon's signal). */
+async function countVisit(): Promise<void> {
   if (PAGE_SHOP !== "amazon") {
     return;
   }
@@ -180,59 +162,75 @@ async function countThisPage(hasMarkedFraming: boolean): Promise<void> {
   }
 }
 
-/**
- * Put the switched-off mark on the page, or take it off, as the switch says, and draw or take
- * away the other-offer line with it.
- */
-function markThePage(switchState: SwitchState | null): void {
-  isOnForThisPage = isOnForShop(switchState, PAGE_SHOP);
-  drawOtherOffer();
+/** Turn No Sale on or off for this page as its storage says, and do or undo what it does. */
+function applySettings(stored: Readonly<Record<string, unknown>>): void {
+  isOnForThisPage = isOnForShop(
+    switchStateFrom(stored[SWITCH_STATE_KEY]),
+    shopsOffFrom(stored[SHOPS_OFF_KEY]),
+    PAGE_SHOP,
+  );
+  document.documentElement.toggleAttribute(SWITCHED_OFF_ATTRIBUTE, !isOnForThisPage);
+  markPressureChoice(document.documentElement, pressureSettingsFrom(stored[PRESSURE_SETTINGS_KEY]));
   if (isOnForThisPage) {
-    document.documentElement.removeAttribute(SWITCHED_OFF_ATTRIBUTE);
+    PAGE_MARKER.start();
   } else {
-    document.documentElement.setAttribute(SWITCHED_OFF_ATTRIBUTE, "");
+    PAGE_MARKER.stop();
+    PAGE_SPOKEN_PRICES.restore();
+    drawOtherOffer();
   }
 }
 
-/** Follow the switch while the page is open, so a turn applies to open tabs at once. */
-function followTheSwitch(): void {
+/** Everything the shopper can choose. */
+const SETTINGS_KEYS = [SWITCH_STATE_KEY, SHOPS_OFF_KEY, PRESSURE_SETTINGS_KEY];
+
+/** Read the settings and apply them to this page. */
+async function readAndApplySettings(): Promise<void> {
+  applySettings(await chrome.storage.local.get(SETTINGS_KEYS));
+}
+
+/** Say so when the settings or a count could not be read or stored; the page stays changed. */
+function noteFailure(error: unknown): void {
+  console.error("No Sale could not read its settings or count this page:", error);
+}
+
+/** Follow the settings while the page is open, so a change applies to open tabs at once. */
+function followSettings(): void {
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local") {
-      return;
+    if (areaName === "local" && SETTINGS_KEYS.some((key) => key in changes)) {
+      readAndApplySettings().catch(noteFailure);
     }
-    const pressureChange = changes[PRESSURE_SETTINGS_KEY];
-    if (pressureChange !== undefined) {
-      markPressureChoice(document.documentElement, pressureSettingsFrom(pressureChange.newValue));
-    }
-    const switchChange = changes[SWITCH_STATE_KEY];
-    if (switchChange === undefined) {
-      return;
-    }
-    markThePage(switchStateFrom(switchChange.newValue));
   });
 }
 
-/**
- * Read the switch and mark the page as switched off when it is; once the page is parsed, mark its
- * text framing and keep marking as cards arrive, and count the page when the switch is on.
- */
-async function applyTheSwitch(): Promise<void> {
-  const stored = await chrome.storage.local.get([SWITCH_STATE_KEY, PRESSURE_SETTINGS_KEY]);
-  const switchState = switchStateFrom(stored[SWITCH_STATE_KEY]);
-  markThePage(switchState);
-  markPressureChoice(document.documentElement, pressureSettingsFrom(stored[PRESSURE_SETTINGS_KEY]));
-  await whenPageIsParsed();
-  const hasMarkedFraming = markTextFraming(document);
-  drawOtherOffer();
-  markTextFramingAsCardsArrive();
-  if (!isOnForShop(switchState, PAGE_SHOP)) {
-    return;
-  }
-  await countThisPage(hasMarkedFraming);
+/** Tell No Sale's popup which shop this page is; no page can ask, only the extension. */
+function answerThePopup(): void {
+  chrome.runtime.onMessage.addListener((question: unknown, _sender, answer) => {
+    if (question === WHICH_SHOP_QUESTION) {
+      answer(PAGE_SHOP);
+    }
+  });
 }
 
-followTheSwitch();
-applyTheSwitch().catch((error: unknown) => {
-  // The page stays changed and only the count misses it, as the architecture accepts.
-  console.error("No Sale could not read its switch or count this page:", error);
-});
+/** Apply the settings from the page's start, and count the page once it is parsed. */
+async function run(): Promise<void> {
+  await readAndApplySettings();
+  await whenPageIsParsed();
+  drawOtherOffer();
+  if (isOnForThisPage) {
+    await Promise.all([countIfChanged(), countVisit()]);
+  }
+}
+
+/** Once the page has settled, shorten its spoken prices, and those of parts added after. */
+async function shortenSpokenPrices(): Promise<void> {
+  await whenPageIsSettled();
+  isPageSettled = true;
+  if (isOnForThisPage) {
+    PAGE_SPOKEN_PRICES.shorten(document.documentElement);
+  }
+}
+
+followSettings();
+answerThePopup();
+run().catch(noteFailure);
+shortenSpokenPrices().catch(noteFailure);

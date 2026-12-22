@@ -16,6 +16,8 @@
  * Amazon's own list of offers. It goes when the switch is off.
  */
 
+import { SHOP_HOSTS } from "./shops.ts";
+
 /** The id of the line No Sale puts under the price. */
 export const OTHER_OFFER_LINE_ID = "no-sale-other-offer";
 
@@ -82,6 +84,19 @@ function centsOfAmazonPrice(priceElement: Element): number | null {
 }
 
 /**
+ * Return the address of Amazon's list of offers, when it is one: the page writes it, so an address
+ * that would run a script or leave Amazon is not put in No Sale's own line.
+ */
+function offersAddressOf(offersLink: Element): string | null {
+  try {
+    const address = new URL(offersLink.getAttribute("href") ?? "", `https://${SHOP_HOSTS.amazon}/`);
+    return address.origin === `https://${SHOP_HOSTS.amazon}` ? address.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Read the default offer's price and the cheapest other new offer from a product page.
  *
  * @param page - The product page.
@@ -103,7 +118,8 @@ export function otherOfferOf(page: ParentNode): OtherOffer | null {
   }
   const defaultPriceCents = centsOfAmazonPrice(pricePaidElement);
   const otherPriceCents = centsOfAmazonPrice(otherPriceElement);
-  if (defaultPriceCents === null || otherPriceCents === null) {
+  const offersAddress = offersAddressOf(offersLink);
+  if (defaultPriceCents === null || otherPriceCents === null || offersAddress === null) {
     return null;
   }
   const linkWords = (offersLink.textContent ?? "").replace(/\s+/g, " ");
@@ -115,7 +131,7 @@ export function otherOfferOf(page: ParentNode): OtherOffer | null {
     otherPriceCents,
     shippingCents,
     shipsFree: FREE_SHIPPING_PATTERN.test(linkWords),
-    offersAddress: offersLink.getAttribute("href") ?? "",
+    offersAddress,
   };
   return otherOffer;
 }

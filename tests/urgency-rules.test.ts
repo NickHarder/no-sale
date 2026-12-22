@@ -44,6 +44,11 @@ const PRESSURE_LINES: readonly (readonly [string, string])[] = [
   ["Low stock", "hurry-words"],
   ["Ends in 04:12:33", "deal-ends"],
   ["Deal ends in 2h 15m", "deal-ends"],
+  ["Ends in 11 minutes", "deal-ends"],
+  ["Only 2 left at Springfield", "low-stock"],
+  ["10k+ bought in last month", "bought-recently"],
+  ["4 sold today", "sold-count"],
+  ["People want this. 263 people are watching this.", "watching-now"],
 ];
 
 /** Lines that are not pressure and must stay. */
@@ -67,6 +72,29 @@ describe("the pressure lines", () => {
     for (const [line, kind] of PRESSURE_LINES) {
       expect(urgencyKindOf(line), line).toBe(kind);
     }
+  });
+
+  it("refuses a hostile line of digits at once, on every pattern", () => {
+    for (const start of ["Deal ends in ", "Only ", "", "in ", "Only 1 left at "]) {
+      for (const filler of ["1", "1,", "1 ", "1:", ". "]) {
+        const hostileLine = `${start}${filler.repeat(90)}`.slice(0, 89).concat("x");
+        const startedAt = performance.now();
+        urgencyKindOf(hostileLine);
+        expect(performance.now() - startedAt, hostileLine).toBeLessThan(50);
+      }
+    }
+  });
+
+  it("leaves a product's name and a review alone, though they read as pressure", () => {
+    const page = new DOMParser().parseFromString(
+      `<h1 id="title"><span id="productTitle">Last Chance</span></h1>
+       <span data-automation-id="product-title">Hurry Up!</span>
+       <div data-hook="review-body"><span>Almost gone!</span></div>
+       <p>Almost gone!</p>`,
+      "text/html",
+    );
+    const lines = urgencyElements(page, pricePaidSelectorForShop("walmart"));
+    expect(lines.map((line) => line.element.tagName)).toEqual(["P"]);
   });
 
   it("leaves true news, names, prices, delivery cut-offs and badges alone", () => {

@@ -4,7 +4,7 @@ title: No Sale's Chrome Web Store listing and privacy practices
 description: Every field of the Chrome Web Store listing for No Sale, drafted to the family's brand guide, and the privacy practices tab field by field, ready to paste; the owner approves the words and submits.
 tags: [store, release]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-18T22:11:37Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T17:09:50Z }
 sources:
   - id: manifest
     resource: ../../src/manifest.json
@@ -25,7 +25,7 @@ summary, then the closing line.*
 | Field | Draft |
 |---|---|
 | Name | No Sale |
-| Summary (132 characters at most) | Hides “was” prices and % off on Amazon, Walmart, Target, Best Buy, eBay and Etsy, so you judge the price, not the discount. (123 characters; the promo plan's single-minded proposition, *Judge the price, not the discount.*; the manifest's `description`, word for word[^manifest]) |
+| Summary (132 characters at most) | Hides “was” prices and % off on Amazon, Walmart and four more, so you judge the price. Nothing leaves your browser. (115 characters, ending on the family's closing line; the manifest's `description`, word for word[^manifest]) |
 | Category | Shopping |
 | Language | English |
 | Icon | `src/icons/icon-128.png`, drawn from `src/icons/icon.svg` |
@@ -48,36 +48,40 @@ The “was” price is there to sell to you. No Sale hides it, so you ask one qu
 
 - Hides the struck-through “was” price, the share saved and the deal badges on product pages.
 - Shows one plain price on every search result, cards added as you scroll included.
+- Hides hurry-up lines: “Only 3 left”, “1K+ bought in past month”, “Selling fast”. Keep them if you like.
 - Works on Amazon, Walmart, Target, Best Buy, eBay and Etsy.
 - Leaves the price you pay, coupons and offers for buying more exactly as the shop shows them.
 - On Amazon, says when another seller has the same item new for less than the default seller, with a link to the offers.
-- Switches off in one click, or with Alt+Shift+N, and open shop tabs change at once.
+- Switches off in one click, or with Alt+Shift+N, and open shop tabs change at once. Or turn it off for one shop alone.
+- Says the plain price to screen readers too.
 
-No Sale runs only on the six shops' pages. It reads a page's badges inside your browser to tell a
-deal badge from a best-seller one, and Amazon's own list of other sellers to compare prices, and keeps a switch and three counts in your browser's own
-storage. It has no account, no analytics and no server. Nothing leaves your browser.
+No Sale runs only on the six shops' pages. It reads a page's short lines inside your browser to
+tell a deal badge from a best-seller one, and Amazon's own list of other sellers to compare prices.
+It keeps your choices and a few counts in your browser's own storage. It has no account, no analytics and no server. Nothing leaves your browser.
 
 No Sale is an extension by Nick Harder: the web, minus the catch.
 
 # Privacy practices tab
 
-**Single purpose:** No Sale helps the shopper judge a price on its own: it hides sale framing (the
-“was” price, the share saved and deal badges) on shop pages, and on Amazon says when another seller
+**Single purpose:** No Sale helps the shopper judge a price on its own: it hides sale framing and pressure
+(the “was” price, the share saved, deal badges, “Only 3 left”) on shop pages, and on Amazon says when another seller
 on the same page has the item new for less.
 
 **Host permissions (the content scripts on the six shops):** The stylesheet and script must run on
 the shops' product and search pages to hide the sale framing before it is drawn. They run on
 www.amazon.com, www.walmart.com, www.target.com, www.bestbuy.com, www.ebay.com and www.etsy.com and
-nowhere else. The script reads only the words of the shop's badges, to tell a deal badge from a
-best-seller one, and on Amazon the price and the lowest new offer the page already shows, and sends
+nowhere else. The script reads the page's short lines, to tell a deal badge from a best-seller one
+and find lines like “Only 3 left”, and on Amazon the price and the lowest new offer the page already shows, and sends
 nothing anywhere.
 
-**`storage`:** Keeps whether the switch is on, when it was last turned off, and three counts
-(pages changed, searches, product pages opened from a search), in the browser only.
+**`storage`:** Keeps the shopper's choices (whether the switch is on, the shops it is turned off
+for, which hurry-up lines to hide), when it was last turned off, how many times and for how long at
+most, and three counts (pages changed, and on Amazon searches and product pages opened from a
+search), in the browser only.
 
 **Are you using remote code?** No. All code and rules ship inside the package.
 
-**Data usage:** tick "Website content" only: No Sale reads the words of a shop's badges, inside the
+**Data usage:** tick "Website content" only: No Sale reads the short lines and prices of a shop's page, inside the
 browser, and Chrome asks that data handled only on the device be disclosed too[^user-data-faq].
 Then certify all three: not sold to third parties, not used or transferred for purposes unrelated
 to the single purpose, not used for creditworthiness or lending.

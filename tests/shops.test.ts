@@ -1,10 +1,8 @@
 /**
- * The shops No Sale works on: a page's host names its shop, and no other host does; the switch
- * turns every shop off under "every shop", and only Amazon under "Amazon alone".
+ * The shops No Sale works on: a page's host names its shop, and no other host does.
  */
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SWITCH_STATE, isOnForShop, turnedOff, withScope } from "../src/settings.ts";
 import { SHOPS, shopMatchPattern, shopOfHost } from "../src/shops.ts";
 
 describe("shopOfHost", () => {
@@ -32,28 +30,5 @@ describe("shopOfHost", () => {
       "https://www.ebay.com/*",
       "https://www.etsy.com/*",
     ]);
-  });
-});
-
-describe("the switch on every shop", () => {
-  const offState = turnedOff(DEFAULT_SWITCH_STATE, 1_000);
-
-  it("is on for every shop while on", () => {
-    for (const shop of SHOPS) {
-      expect(isOnForShop(DEFAULT_SWITCH_STATE, shop), shop).toBe(true);
-    }
-  });
-
-  it("turns every shop off under every shop", () => {
-    for (const shop of SHOPS) {
-      expect(isOnForShop(offState, shop), shop).toBe(false);
-    }
-  });
-
-  it("turns only Amazon off under Amazon alone", () => {
-    const amazonAloneOff = withScope(offState, "amazon-alone");
-    for (const shop of SHOPS) {
-      expect(isOnForShop(amazonAloneOff, shop), shop).toBe(shop !== "amazon");
-    }
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The switch (the architecture's DATA-04): whether No Sale is on, where it applies, since when it
+ * The switch (the architecture's DATA-04): whether No Sale is on, since when it
  * has been off, and, for DR-02, how often it was turned off and the longest stretch it stayed off.
  * Kept in `chrome.storage.local` only (the audit's SEC-04); read by the content script and the
  * popup, written by the popup.
@@ -7,13 +7,9 @@
 
 import type { Shop } from "./shops.ts";
 
-/** Where the switch applies: every shop No Sale works on, or Amazon alone. */
-export type SwitchScope = "every-shop" | "amazon-alone";
-
 /** The switch as it is stored. */
 export interface SwitchState {
   readonly isOn: boolean;
-  readonly scope: SwitchScope;
   readonly offSinceMilliseconds: number | null;
   readonly timesTurnedOff: number;
   readonly longestOffMilliseconds: number;
@@ -22,10 +18,9 @@ export interface SwitchState {
 /** The key the switch is kept under. */
 export const SWITCH_STATE_KEY = "noSaleSwitch";
 
-/** The switch on the first run: on, for every shop, never turned off. */
+/** The switch on the first run: on, never turned off. */
 export const DEFAULT_SWITCH_STATE: SwitchState = {
   isOn: true,
-  scope: "every-shop",
   offSinceMilliseconds: null,
   timesTurnedOff: 0,
   longestOffMilliseconds: 0,
@@ -54,7 +49,6 @@ export function switchStateFrom(storedValue: unknown): SwitchState | null {
   const stored = storedValue as Record<string, unknown>;
   const isReadable =
     typeof stored.isOn === "boolean" &&
-    (stored.scope === "every-shop" || stored.scope === "amazon-alone") &&
     (stored.offSinceMilliseconds === null || isWholeCount(stored.offSinceMilliseconds)) &&
     isWholeCount(stored.timesTurnedOff) &&
     isWholeCount(stored.longestOffMilliseconds);
@@ -63,7 +57,6 @@ export function switchStateFrom(storedValue: unknown): SwitchState | null {
   }
   const switchState: SwitchState = {
     isOn: stored.isOn as boolean,
-    scope: stored.scope as SwitchScope,
     offSinceMilliseconds: stored.offSinceMilliseconds as number | null,
     timesTurnedOff: stored.timesTurnedOff as number,
     longestOffMilliseconds: stored.longestOffMilliseconds as number,
@@ -116,30 +109,19 @@ export function turnedOn(switchState: SwitchState, nowMilliseconds: number): Swi
 }
 
 /**
- * Set where the switch applies.
- *
- * @param switchState - The switch before.
- * @param scope - Every shop, or Amazon alone.
- * @returns The switch after.
- */
-export function withScope(switchState: SwitchState, scope: SwitchScope): SwitchState {
-  const scopedState: SwitchState = { ...switchState, scope };
-  return scopedState;
-}
-
-/**
- * Say whether No Sale changes a shop's pages. Off applies to Amazon under either scope, since
- * Amazon is in both; an unreadable switch leaves pages changed, as before.
+ * Say whether No Sale changes a shop's pages: when the switch is on and the shop is not one turned
+ * off on its own. An unreadable switch leaves pages changed, as before.
  *
  * @param switchState - The switch, or null when it could not be read.
+ * @param shopsOff - The shops turned off one by one (`shops-off.ts`).
  * @param shop - The shop of the page.
  * @returns True when the shop's pages are changed.
  */
-export function isOnForShop(switchState: SwitchState | null, shop: Shop): boolean {
-  if (switchState === null) {
-    return true;
-  }
-  const isAppliedToShop = switchState.scope === "every-shop" || shop === "amazon";
-  const isOn = switchState.isOn || !isAppliedToShop;
-  return isOn;
+export function isOnForShop(
+  switchState: SwitchState | null,
+  shopsOff: readonly Shop[],
+  shop: Shop,
+): boolean {
+  const isSwitchOn = switchState === null || switchState.isOn;
+  return isSwitchOn && !shopsOff.includes(shop);
 }

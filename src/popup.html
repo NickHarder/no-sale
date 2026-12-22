@@ -64,6 +64,7 @@
       }
       #count,
       #off-for,
+      #where-it-works,
       [role="status"] {
         color: var(--muted);
       }
@@ -72,6 +73,10 @@
         justify-content: space-between;
         align-items: center;
         font-weight: 600;
+      }
+      .switch-row + .switch-row {
+        margin-top: 8px;
+        font-weight: 400;
       }
       button[role="switch"] {
         font: inherit;
@@ -154,7 +159,12 @@
           <span id="switch-label">Hide discounts</span>
           <button type="button" role="switch" aria-checked="true" aria-labelledby="switch-label" id="switch">On</button>
         </div>
+        <div class="switch-row" id="shop-row" hidden>
+          <span id="shop-label"></span>
+          <button type="button" role="switch" aria-checked="true" aria-labelledby="shop-label" id="shop-switch">On</button>
+        </div>
         <p id="off-for" hidden></p>
+        <p id="where-it-works" hidden>Works on Amazon, Walmart, Target, Best Buy, eBay and Etsy. On one now? Reload the page.</p>
         <p id="error" role="alert" hidden></p>
       </section>
       <section>

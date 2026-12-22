@@ -34,23 +34,3 @@ export function visitKindOf(pathname: string, referrer: string): VisitKind {
   const isFromASearch = SEARCH_PAGE_ADDRESS_PATTERN.test(referrer);
   return isProductPage && isFromASearch ? "product-from-search" : "other";
 }
-
-/**
- * Say the two numbers in the popup, or nothing before the first search.
- *
- * @param searchesCount - How many searches.
- * @param productPagesFromSearchCount - How many product pages were opened from them.
- * @returns The popup's line, or null.
- */
-export function searchCountsText(
-  searchesCount: number,
-  productPagesFromSearchCount: number,
-): string | null {
-  if (searchesCount === 0 && productPagesFromSearchCount === 0) {
-    return null;
-  }
-  const searchesText = searchesCount === 1 ? "1 search" : `${searchesCount} searches`;
-  const productsText =
-    productPagesFromSearchCount === 1 ? "1 product" : `${productPagesFromSearchCount} products`;
-  return `${searchesText}, ${productsText} opened`;
-}

@@ -26,7 +26,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { type BrowserContext, chromium, type Page } from "playwright";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 
 import { type SavedPage, savedPageHtml, savedPages } from "./saved-pages.ts";
 import { SHOP_PAGE_COPIES, shopPageCopyAddress } from "./shop-page-copies.ts";
@@ -303,7 +303,9 @@ async function visitSavedPage(
 
 for (const savedPage of savedPages()) {
   describe(`${savedPage.fileName}, end to end`, () => {
-    it("shows no sale framing at any moment, keeps the price paid, and counts the page", async () => {
+    it("shows no sale framing at any moment, keeps the price paid, and counts the page", async ({
+      expect,
+    }) => {
       const withoutExtension = await visitSavedPage(savedPage, false);
       const withExtension = await visitSavedPage(savedPage, true);
 
@@ -338,7 +340,9 @@ for (const savedPage of savedPages()) {
 }
 
 describe("the toolbar switch, end to end (EV-08)", () => {
-  it("shows the framing on open tabs at once when off, counts nothing while off, and on again", async () => {
+  it("shows the framing on open tabs at once when off, counts nothing while off, and on again", async ({
+    expect,
+  }) => {
     const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
     expect(saleSavedPage, "a saved sale page").toBeDefined();
     if (saleSavedPage === undefined) {
@@ -441,7 +445,7 @@ describe("the toolbar switch, end to end (EV-08)", () => {
 });
 
 describe("a switch the popup cannot read, end to end (EV-08)", () => {
-  it("looks disabled as well as being disabled", async () => {
+  it("looks disabled as well as being disabled", async ({ expect }) => {
     const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
     expect(saleSavedPage, "a saved sale page").toBeDefined();
     if (saleSavedPage === undefined) {
@@ -474,7 +478,9 @@ describe("a switch the popup cannot read, end to end (EV-08)", () => {
 });
 
 describe("a redraw after load, end to end (EV-09)", () => {
-  it("shows no framing when the price block and the deal badge are drawn again", async () => {
+  it("shows no framing when the price block and the deal badge are drawn again", async ({
+    expect,
+  }) => {
     const pageWithChoices = savedPages().find(
       (savedPage) => savedPage.fileName === "two-price-blocks.html",
     );
@@ -517,7 +523,7 @@ describe("a redraw after load, end to end (EV-09)", () => {
 });
 
 describe("a search card added after load, end to end (EV-10)", () => {
-  it("shows no framing on a card the page adds as it scrolls", async () => {
+  it("shows no framing on a card the page adds as it scrolls", async ({ expect }) => {
     const searchPage = savedPages().find((savedPage) => savedPage.kind === "search");
     expect(searchPage, "a saved search page").toBeDefined();
     if (searchPage === undefined) {
@@ -576,7 +582,7 @@ describe("a search card added after load, end to end (EV-10)", () => {
 });
 
 describe("the shops beside Amazon, end to end", () => {
-  it("hides each shop's framing and keeps its price paid, in Chromium", async () => {
+  it("hides each shop's framing and keeps its price paid, in Chromium", async ({ expect }) => {
     const context = await openChromium(true);
     try {
       const page = await context.newPage();
@@ -599,7 +605,7 @@ describe("the shops beside Amazon, end to end", () => {
     }
   });
 
-  it("hides a badge on a card the shop adds after load", async () => {
+  it("hides a badge on a card the shop adds after load", async ({ expect }) => {
     const copyIndex = SHOP_PAGE_COPIES.findIndex(
       (copy) => copy.shop === "walmart" && copy.hiddenIds.includes("deal-badge"),
     );
@@ -631,7 +637,9 @@ describe("the shops beside Amazon, end to end", () => {
 });
 
 describe("the choice about pressure lines, end to end", () => {
-  it("hides low stock by default, and shows it at once when the popup keeps it", async () => {
+  it("hides low stock by default, and shows it at once when the popup keeps it", async ({
+    expect,
+  }) => {
     const context = await openChromium(true);
     try {
       const pressurePageAddress = "https://www.walmart.com/ip/pressure-lines/100001";
@@ -667,7 +675,9 @@ describe("the choice about pressure lines, end to end", () => {
 });
 
 describe("a cheaper new offer from another seller, end to end", () => {
-  it("says so under the price, follows the offers as they change, and goes when switched off", async () => {
+  it("says so under the price, follows the offers as they change, and goes when switched off", async ({
+    expect,
+  }) => {
     const productPage = savedPages().find(
       (savedPage) => savedPage.fileName === "implausible-typical-price.html",
     );
@@ -705,9 +715,93 @@ describe("a cheaper new offer from another seller, end to end", () => {
       await evaluateInExtensionWorld(
         context,
         page,
-        "chrome.storage.local.set({ noSaleSwitch: { isOn: false, scope: 'every-shop', offSinceMilliseconds: 1, timesTurnedOff: 1, longestOffMilliseconds: 0 } })",
+        "chrome.storage.local.set({ noSaleSwitch: { isOn: false, offSinceMilliseconds: 1, timesTurnedOff: 1, longestOffMilliseconds: 0 } })",
       );
       await expect.poll(lineText, { message: "the line once switched off" }).toBeNull();
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("one shop turned off, end to end", () => {
+  it("offers the shop in front its own switch, and leaves the other shops changed", async ({
+    expect,
+  }) => {
+    const context = await openChromium(true);
+    try {
+      const pageOf = async (shop: string): Promise<Page> => {
+        const copyIndex = SHOP_PAGE_COPIES.findIndex((copy) => copy.shop === shop);
+        const page = await context.newPage();
+        await page.goto(shopPageCopyAddress(copyIndex), { waitUntil: "load" });
+        return page;
+      };
+      const targetPage = await pageOf("target");
+      const bestBuyPage = await pageOf("bestbuy");
+      const isShown = (page: Page, elementId: string): Promise<boolean> =>
+        page.evaluate((id) => document.getElementById(id)?.checkVisibility() === true, elementId);
+      await expect.poll(() => isShown(targetPage, "was")).toBe(false);
+      const extensionId = await evaluateInExtensionWorld(context, targetPage, "chrome.runtime.id");
+
+      const popupPage = await context.newPage();
+      const popupAddress = `chrome-extension://${String(extensionId)}/popup.html`;
+      await popupPage.goto(popupAddress);
+      await expect.poll(() => popupPage.locator("#where-it-works").isVisible()).toBe(true);
+      expect(await popupPage.getByRole("switch").count(), "no shop switch off a shop").toBe(1);
+
+      // The popup opens over the page in front; here it is a tab, loaded again behind the shop's.
+      await targetPage.bringToFront();
+      await popupPage.reload();
+      const targetSwitch = popupPage.getByRole("switch", { name: "On Target" });
+      await expect.poll(() => targetSwitch.getAttribute("aria-checked")).toBe("true");
+      await targetSwitch.click();
+      await expect
+        .poll(() => popupPage.getByRole("status").textContent())
+        .toBe("Discounts are showing now on Target.");
+      await expect.poll(() => isShown(targetPage, "was"), { message: "Target as sent" }).toBe(true);
+      expect(await isShown(bestBuyPage, "savings"), "Best Buy still changed").toBe(false);
+
+      await targetSwitch.click();
+      await expect.poll(() => isShown(targetPage, "was"), { message: "hidden again" }).toBe(false);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("a shop that writes its page late, end to end", () => {
+  it("hides a price written after load, counts the page, and shortens its spoken price", async ({
+    expect,
+  }) => {
+    const context = await openChromium(true);
+    try {
+      const latePageAddress = "https://www.walmart.com/ip/late-price/100002";
+      await context.route(latePageAddress, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: "<!doctype html><html><head><title>Late</title></head><body><main></main></body></html>",
+        }),
+      );
+      const page = await context.newPage();
+      await page.goto(latePageAddress, { waitUntil: "load" });
+      await page.waitForTimeout(600);
+      await page.evaluate(() => {
+        const main = document.querySelector("main");
+        if (main !== null) {
+          main.innerHTML = `<span id="spoken" data-testid="unified-global-product-price-a11y-text">Price Now $79.98 Was $129.00</span>
+            <span id="badge" data-testid="badgeTagComponent"><span>Deal</span></span>`;
+        }
+      });
+      await expect
+        .poll(() => page.evaluate(() => document.getElementById("badge")?.checkVisibility()))
+        .toBe(false);
+      await expect
+        .poll(() => page.evaluate(() => document.getElementById("spoken")?.textContent), {
+          timeout: 4000,
+        })
+        .toBe("Price $79.98");
+      expect(await countAfterWaiting(context, page, 1), "counted though it came late").toBe(1);
     } finally {
       await context.close();
     }
