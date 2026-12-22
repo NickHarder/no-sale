@@ -22,6 +22,12 @@ describe("withoutSaleWords", () => {
     expect(withoutSaleWords("$19.97 with 90 percent savings")).toBe("$19.97");
   });
 
+  it("says a card's price on Amazon's deals page as a price", () => {
+    document.body.innerHTML = `<div data-testid="price-section"><span class="a-price"><span id="paid" class="a-offscreen">Deal Price: $59.99</span></span></div>`;
+    spokenPrices("amazon").shorten(document.body);
+    expect(document.querySelector("#paid")?.textContent).toBe("$59.99");
+  });
+
   it("leaves a sentence with no sale as it is", () => {
     for (const sentence of ["Price $139.00", "Sage, $59.00, Condition New", "$19.97"]) {
       expect(withoutSaleWords(sentence)).toBe(sentence);
