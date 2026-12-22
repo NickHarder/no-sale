@@ -16,6 +16,9 @@ describe("withoutSaleWords", () => {
     expect(withoutSaleWords("Sage, $59.00, was $69.00, Condition New")).toBe(
       "Sage, $59.00, Condition New",
     );
+    expect(withoutSaleWords("In 1K+ people's carts, Rollback, Air Fryer $44.96 Was $49.96")).toBe(
+      "Air Fryer $44.96",
+    );
     expect(withoutSaleWords("$19.97 with 90 percent savings")).toBe("$19.97");
   });
 

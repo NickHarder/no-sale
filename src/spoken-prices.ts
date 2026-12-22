@@ -1,6 +1,7 @@
 /**
  * What a screen reader says of the price paid. Two shops write it as one sentence with the sale
- * inside: Walmart's "Price Now $79.98 Was $129.00", Amazon's "$19.97 with 90 percent savings". The
+ * inside: Walmart's "Price Now $79.98 Was $129.00", on the card
+ * and in the name of its link, Amazon's "$19.97 with 90 percent savings". The
  * stylesheet cannot shorten a sentence, and hiding it would silence the price, so the content
  * script takes the sale's words out of the sentence and leaves the price: a shopper who listens
  * judges the price on its own too. Switched off, the shop's own words go back.
@@ -17,6 +18,7 @@ const SPOKEN_PRICE_SELECTORS: Readonly<Partial<Record<Shop, string>>> = {
     "[data-testid='unified-global-product-price-a11y-text']",
     "[data-test-id='gpt-price-flex-container'] > [data-test-id='gpt-main-price-display'] + span",
     "[data-testid^='desktop-variant-label-'] > span",
+    "a[link-identifier] > span",
   ].join(", "),
 };
 
@@ -24,6 +26,10 @@ const SPOKEN_PRICE_SELECTORS: Readonly<Partial<Record<Shop, string>>> = {
 const SPOKEN_SALE_WORDS: readonly (readonly [RegExp, string])[] = [
   [/,?\s+was \$[\d,.]*\d/gi, ""],
   [/\bnow (?=\$)/gi, ""],
+  [
+    /^((rollback|clearance|reduced price|(flash |holiday |early )?deal|low stock|in [\d,.]+k?\+? people's carts|[\d,.]+k?\+? bought since yesterday), )+/i,
+    "",
+  ],
   [/\s+with \d+ percent savings/gi, ""],
 ];
 

@@ -211,9 +211,9 @@ const TARGET: ShopFramingRules = {
     {
       name: "target-sale-word",
       candidateSelector: "[data-test='text-quill']",
-      framingWordsPattern: /^(sale|clearance)$/i,
+      framingWordsPattern: /^(select items on )?(sale|clearance)$/i,
       reach: "itself",
-      reason: 'The "Sale" line under a card\'s price.',
+      reason: 'The "Sale" or "Select items on sale" line under a card\'s price.',
     },
     {
       name: "target-money-off-marker",

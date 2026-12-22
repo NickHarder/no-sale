@@ -225,6 +225,18 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
     keptIds: ["price-line", "paid", "in-stock"],
   },
   {
+    shop: "target",
+    title: "a card that is one link, with buyers and stock inside, beside a menu's Last chance",
+    bodyHtml: `
+      <a id="card" href="/p/sweater" data-test="content"><div id="paid" data-test="text-quill"><span data-test="text-quill-insert-0">$28.00</span></div>
+        <div id="select-sale" data-test="text-quill"><span data-test="text-quill-insert-0">Select items on sale</span></div>
+        <div data-test="cdui-marker-v2"><div id="bought" data-test="text-quill"><span data-test="text-quill-insert-0">2k+</span><span data-test="text-quill-insert-1"> bought in last month</span></div></div>
+        <div id="left" data-test="text-quill"><span data-test="text-quill-insert-0">Only 3 left</span><span data-test="text-quill-insert-1"> at Springfield</span></div></a>
+      <a href="/c/last-chance"><span id="menu">Last chance</span></a>`,
+    hiddenIds: ["select-sale", "bought", "left"],
+    keptIds: ["card", "paid", "menu"],
+  },
+  {
     shop: "bestbuy",
     title: "a price with Last Minute Deal over it",
     bodyHtml: `

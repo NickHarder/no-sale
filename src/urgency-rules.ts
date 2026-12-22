@@ -157,11 +157,25 @@ function holdsPricePaid(element: Element, pricePaidSelector: string): boolean {
   });
 }
 
+/**
+ * Say whether a line sits in a control it would empty or misname if it went: any button or field,
+ * and a link whose words it is, such as a menu's "Last chance". A link around a whole product card,
+ * its price included, loses only the line.
+ */
+function isAControlsWords(element: Element): boolean {
+  const control = element.closest(ACTIONABLE_SELECTOR);
+  if (control === null) {
+    return false;
+  }
+  const isProductCard = control.matches("a") && MONEY_PATTERN.test(control.textContent ?? "");
+  return !isProductCard || control.parentElement?.closest(ACTIONABLE_SELECTOR) != null;
+}
+
 /** Say whether a pressure line can be hidden without hiding a price, a name or a control. */
 function isSafeToHide(element: Element, pricePaidSelector: string): boolean {
   const isSafe =
     element.matches(CANDIDATE_SELECTOR) &&
-    element.closest(ACTIONABLE_SELECTOR) === null &&
+    !isAControlsWords(element) &&
     element.closest(NAME_OR_REVIEW_SELECTOR) === null &&
     element.querySelector(ACTIONABLE_SELECTOR) === null &&
     !holdsPricePaid(element, pricePaidSelector);
@@ -197,8 +211,8 @@ function largestLineAround(textPiece: Node, pricePaidSelector: string): UrgencyL
 
 /**
  * Return the pressure lines in a page or a part of one, each once. An element that is or holds the
- * price paid, holds or is in a link, button or form field, or is a product's name, is never
- * returned.
+ * price paid, holds a link, button or form field, is the words of one, or is a product's name, is
+ * never returned.
  *
  * @param root - The page, or an element added to it.
  * @param pricePaidSelector - The shop's price paid, which is never hidden.
