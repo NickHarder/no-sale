@@ -312,22 +312,21 @@ const DEAL_CARD_SIZE = { width: 820, height: 440 };
 const PANEL = shots.productPanelBox;
 const PANEL_CROP = { x: PANEL.x - 24, y: PANEL.y - 20, width: PANEL.width + 72 };
 
-/**
- * The first two results, from the foot of their photos to their "was" prices, large from the first
- * frame, so the deal badges are read before No Sale takes them away.
- */
+/** The first two results, whole, so what is for sale is seen before its badge and prices are. */
 const SEARCH_CARDS = shots.searchCardsBox;
-const SEARCH_CROP_HEIGHT = 226;
 const SEARCH_CROP: PageBox = {
   x: SEARCH_CARDS.x - 12,
-  y: SEARCH_CARDS.y + SEARCH_CARDS.height + 8 - SEARCH_CROP_HEIGHT,
+  y: SEARCH_CARDS.y - 12,
   width: SEARCH_CARDS.width + 24,
-  height: SEARCH_CROP_HEIGHT,
+  height: SEARCH_CARDS.height + 24,
 };
+/** The window's height on the stage, between the caption and the line of shops. */
+const SEARCH_WINDOW_HEIGHT = 456;
+const SEARCH_SCALE = SEARCH_WINDOW_HEIGHT / SEARCH_CROP.height;
 const SEARCH_PLACE = {
-  left: (stageSize.width - SEARCH_CROP.width * 1.7) / 2,
-  top: 182,
-  scale: 1.7,
+  left: (stageSize.width - SEARCH_CROP.width * SEARCH_SCALE) / 2,
+  top: 160,
+  scale: SEARCH_SCALE,
 };
 
 const WIDE_LAYOUT: Layout = {
@@ -530,7 +529,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
         ...sweepAnimations("search", at(2.4), SEARCH_CROP.width * SEARCH_PLACE.scale),
       );
       animations.push(poppedIn("#search-sub", at(3.8)));
-      animations.push(cameraMovedIn("#search-camera", at(4.0), at(6.8), { x: 50, y: 60 }, 1.03));
+      animations.push(cameraMovedIn("#search-camera", at(4.0), at(6.8), { x: 50, y: 50 }, 1.012));
     }
     if (sceneName === "close") {
       animations.push(...endCardAnimations(startSeconds, BRAND.detail !== null));

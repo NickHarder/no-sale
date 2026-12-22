@@ -84,6 +84,17 @@ export const URGENCY_PATTERNS: readonly { readonly name: string; readonly patter
       "i",
     ),
   },
+  {
+    name: "deal-ends",
+    // The name of what ends, on Walmart's deals pages, with the time left or with a clock after it.
+    pattern:
+      /^(hurry[!,]? )?([\p{L}'’]+ ){0,4}(deals?|sales?|offers?) ends? in:?( \d+ (days?|hours?|minutes?|seconds?))*$/iu,
+  },
+  {
+    name: "deal-ends",
+    // A clock alone, down to its seconds: a time without them may be how long a thing takes.
+    pattern: /^(\d+ ?:? ?(days?|hours?|minutes?|mins?) ?:? ?){1,3}\d+ ?:? ?(seconds?|secs?)$/i,
+  },
 ];
 
 /** The elements whose whole words can be a pressure line: short lines of text, not containers. */
@@ -91,7 +102,7 @@ const CANDIDATE_SELECTOR = "span, div, p, li, small, strong, b, em, i, font, clg
 
 /** A word every pressure line has in one piece: text without one is passed over unread. */
 const TELLING_WORD_PATTERN =
-  /left|remaining|bought|sold|purchased|claimed|cart|viewing|looking|watch|fast|gone|stock|last|hurry|demand|popular|limited|want this|ends/i;
+  /left|remaining|bought|sold|purchased|claimed|cart|viewing|looking|watch|fast|gone|stock|last|hurry|demand|popular|limited|want this|ends? in|ends|seconds|secs/i;
 
 /** The longest line read: every pressure line is shorter; longer text is a description. */
 const LONGEST_LINE_CHARACTERS = 90;

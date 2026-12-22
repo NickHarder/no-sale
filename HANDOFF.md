@@ -4,7 +4,7 @@ If you are picking this work up, human or model: read this file top to bottom fi
 refreshes it; it describes the current state.
 
 Last updated: 2026-12-22, in the launch rounds. The gates 0 to 5 are drafted, and the plan's phases 1 to 4
-are built and green; phase 5, the Chrome Web Store listing, is drafted and waits on the owner's account.
+are built and green; phase 5, the Chrome Web Store listing, is drafted and waits for the owner to submit it.
 
 ## Where things stand
 
@@ -16,8 +16,8 @@ are built and green; phase 5, the Chrome Web Store listing, is drafted and waits
 | Phase 2, the switch | The toolbar popup turns No Sale off and on and shows the counts; every rule waits on `html:not([data-no-sale-off])` | `ts-e2e`, the switch case |
 | Phase 3, the rest of the framing | Deal badges and the countdown inside them are hidden; Amazon's Choice stays; a redraw after load shows nothing, so no watcher | `ts-e2e`, the redraw case |
 | Phase 4, search results | Each card keeps its price paid and loses its struck-through row and deal badge; cards added on scroll are covered; searches and product pages opened from them are counted | `ts-e2e`, the search case |
-| More shops | Walmart, Target, Best Buy, eBay and Etsy beside Amazon, each with rules read from its live pages on 2026-12-18 ([DV-11](docs/ARCHITECTURE.md)) | `ts-unit` (`tests/other-shops.test.ts`), `ts-e2e` (the shops case) |
-| Phase 5, the store | The listing, images and videos are drafted ([the listing](docs/store/listing.md)); submitting needs the owner's developer account | `make blockers` |
+| More shops | Walmart, Target, Best Buy, eBay and Etsy beside Amazon, each with rules read from its live pages, last on 2026-12-22 ([DV-11](docs/ARCHITECTURE.md)) | `ts-unit` (`tests/other-shops.test.ts`), `ts-e2e` (the shops case) |
+| Phase 5, the store | The listing, images and videos are drafted ([the listing](docs/store/listing.md)); the owner submits it | `make blockers` |
 | CI | GitHub Actions; `checks` runs `ts-e2e` with Chromium, which `.github/actions/project-setup/action.yml` installs | `main` is green |
 
 ## Open, for the owner
@@ -39,8 +39,7 @@ are built and green; phase 5, the Chrome Web Store listing, is drafted and waits
   drafts three voices and three directions.
 - **Approve the plan again** after its Requirements statuses moved, with `make docs-approve
   DOC=docs/PLAN.md`, if they are right.
-- **Phase 5:** register as a Chrome Web Store developer (its fee is read on the registration
-  screen: the store's page gives no amount).
+- **Phase 5:** upload the trailer to YouTube, add its address to the listing, and submit.
 
 ## How to check your work
 

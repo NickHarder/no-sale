@@ -20,7 +20,7 @@ export interface ShopPageCopy {
   readonly inkIds?: readonly string[];
 }
 
-/** Every copy, two or three a shop. */
+/** Every copy, two or more a shop. */
 export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
   {
     shop: "walmart",
@@ -294,6 +294,67 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       <div><div><span id="card-paid" role="text">$64.00</span></div><div><span id="card-previous" role="text"><span class="sr-clipped">previous price</span><span class="sh-strikethrough sh-secondary">$129.95</span>&nbsp;<span class="sh-bold sh-secondary">51% off</span></span></div></div>`,
     hiddenIds: ["list-row", "you-save", "want", "sold-today", "card-previous"],
     keptIds: ["coupon-row", "total", "card-paid"],
+  },
+  {
+    shop: "ebay",
+    title: "a card of the deals pages",
+    bodyHtml: `
+      <div class="dne-itemtile-detail"><a href="/itm/1"><h3 id="title" class="dne-itemtile-title">Bose SoundLink Flex Portable Speaker</h3></a>
+        <div class="dne-itemtile-price"><span id="paid" itemprop="price" class="first">$74.00</span></div>
+        <div id="original" class="dne-itemtile-original-price"><span aria-hidden="true"><span class="itemtile-price-strikethrough">$129.00 </span><span aria-hidden="true" class="itemtile-price-default">| </span><span class="itemtile-price-bold">43% off</span></span><span class="clipped">Previous price: $129.00 43% off</span></div>
+        <span id="delivery" class="dne-itemtile-delivery">Free shipping</span><div id="refurbished" class="dne-itemtile-badge">eBay Refurbished</div></div>`,
+    hiddenIds: ["original"],
+    keptIds: ["title", "paid", "delivery", "refurbished"],
+  },
+  {
+    shop: "ebay",
+    title: "cards of a category page, with Was and with a share off",
+    bodyHtml: `
+      <div class="brwrvr__item-card__signals__body"><div class="bsig brw-signal"><span id="paid" class="textual-display bsig__price bsig__price--displayprice">$289.99</span></div><div id="was" class="bsig brw-signal"><span class="textual-display bsig__generic bsig__previousPrice">Was: <span class="textual-display bsig__generic bsig__previousPrice strikethrough">$1,589.00<span class="textual-display clipped">was - US $1,589.00</span></span></span></div><div id="delivery" class="bsig brw-signal"><span class="textual-display bsig__generic bsig__logisticsCost">Free shipping</span></div></div>
+      <div class="brw-product-card__signals__body"><div class="bsig brw-signal"><span id="second-paid" class="textual-display bsig__price bsig__price--displayprice">$209.00</span></div><div id="share-off" class="bsig brw-signal"><span class="textual-display bsig__generic bsig__previousPrice"><span class="textual-display bsig__generic bsig__previousPrice strikethrough">$500.00</span><span class="textual-display bsig__generic bsig__previousPrice bold">|</span><span class="textual-display bsig__generic bsig__previousPrice bold">58% off</span></span></div></div>`,
+    hiddenIds: ["was", "share-off"],
+    keptIds: ["paid", "delivery", "second-paid"],
+  },
+  {
+    shop: "ebay",
+    title: "a listing with a list price and its share off",
+    bodyHtml: `
+      <div data-testid="x-price-section"><div data-testid="x-bin-price"><div>
+        <div id="paid" data-testid="x-price-primary"><span class="ux-textspans">US $74.00</span></div>
+        <div data-testid="x-price-transparency"><span id="list" data-testid="ux-textual-display" class="x-price-transparency--discount"><span class="ux-textspans">List price </span><span class="ux-textspans ux-textspans--STRIKETHROUGH">US $159.00</span><span class="ux-textspans">(53% off)</span></span><span id="why" data-testid="ux-bubble-help" class="ux-bubble-help"><button aria-label="What does this price mean?"></button></span><button id="details" data-testid="ux-action">Price details</button></div>
+      </div></div></div>`,
+    hiddenIds: ["list", "why"],
+    keptIds: ["paid", "details"],
+  },
+  {
+    shop: "ebay",
+    title: "a card of a seller's store, and a price on a recommendation's photo",
+    bodyHtml: `
+      <span class="str-item-card__property-block"><span id="paid" class="str-text-span str-item-card__property-displayPrice">$141.00</span><span id="was" class="str-item-card__property-additionalPrice" tabindex="-1"><span class="str-text-span STRIKETHROUGH">$249.00</span></span></span>
+      <span class="str-item-card__property-block"><span class="str-text-span str-item-card__property-displayPrice">$20.00</span><span id="best-offer" class="str-item-card__property-additionalPrice"><span class="str-text-span">or Best Offer</span></span></span>
+      <div class="su-media__action"><span><ins id="photo-paid" class="font-weight-bold">$114.04</ins><del id="photo-was" class="text-secondary">$120.04</del></span></div>`,
+    hiddenIds: ["was", "photo-was"],
+    keptIds: ["paid", "best-offer", "photo-paid"],
+  },
+  {
+    shop: "etsy",
+    title: "a price badge on a photo of the home page",
+    bodyHtml: `
+      <p class="listing-card-price-badge"><clg-signal id="badge"><span id="paid"><span class="currency-symbol">$</span><span class="currency-value">3.32</span></span><span id="was" class="wt-text-strikethrough"><span class="currency-symbol">$</span><span class="currency-value">4.14</span></span></clg-signal></p>`,
+    hiddenIds: ["was"],
+    keptIds: ["badge", "paid"],
+  },
+  {
+    shop: "bestbuy",
+    title: "deal tags of a search card that open an explanation",
+    bodyHtml: `
+      <button id="doorbuster" type="button"><div data-testid="price-block-badging-with-modal"><div data-testid="price-block-badging-row"><span data-testid="price-block-badging-text">Doorbuster</span></div></div></button>
+      <div id="paid" data-testid="price-block-customer-price"><span>$479.99</span></div>
+      <button id="last-minute" type="button"><div data-testid="price-block-badging-with-modal"><div data-testid="price-block-badging-row"><span data-testid="price-block-badging-text">Last Minute Deal</span></div></div></button>
+      <button id="other-tag" type="button"><div data-testid="price-block-badging-with-modal"><span data-testid="price-block-badging-text">Open-Box</span></div></button>
+      <button id="offers" type="button">+ 3 offers for you</button>`,
+    hiddenIds: ["doorbuster", "last-minute"],
+    keptIds: ["paid", "other-tag", "offers"],
   },
 ];
 

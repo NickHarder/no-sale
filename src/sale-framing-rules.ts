@@ -54,6 +54,12 @@ const SEARCH_RESULTS = `${WHILE_SWITCHED_ON} :is(.s-main-slot, #dossier-asin-gri
  */
 const ANY_CAROUSEL = `${WHILE_SWITCHED_ON} :is([id^='sims-'], #rhf)`;
 
+/**
+ * A card of the deals page, in its grid or in one of its "spotlight" rows: neither uses the search
+ * cards' markup (read live on 2026-12-22).
+ */
+const DEALS_PAGE_CARD = `${WHILE_SWITCHED_ON} :is([data-testid='product-card'], .dcl-product-detail)`;
+
 /** A card's price paid, which a card rule must never hold. */
 const NEVER_A_CARD_PRICE_PAID = ":not(:has(.a-price:not(.a-text-price)))";
 
@@ -211,6 +217,19 @@ export const SALE_FRAMING_RULES: readonly SaleFramingRule[] = [
     selector: `${SEARCH_RESULTS} .a-badge[data-a-badge-type='deal']${NEVER_THE_PRICE_PAID}`,
     reason:
       'A search card\'s deal badge ("Holiday deal", "Deal selling fast"), sponsored or not; "Overall Pick" is a status badge and stays (DQ-04, DV-09).',
+    countsThePage: true,
+  },
+  {
+    name: "deals-page-was-price",
+    selector: `${DEALS_PAGE_CARD} div:has(> ${STRUCK_THROUGH_PRICE})${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason: 'The "List: $129.99" or "Typical: $24.99" row of a card on the deals page.',
+    countsThePage: true,
+  },
+  {
+    name: "deals-page-badge",
+    selector: `${DEALS_PAGE_CARD} [data-component='dui-badge']${NEVER_THE_PRICE_PAID}${NEVER_A_CARD_PRICE_PAID}`,
+    reason:
+      'The "54% off" and "Limited time deal", or "Ends in 02:11:12", of a card on the deals page.',
     countsThePage: true,
   },
   {

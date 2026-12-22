@@ -30,7 +30,7 @@ const DEMO_PAGE_FILE_BY_ADDRESS = new Map([
 
 /** The viewports the pages are taken at, in CSS pixels. */
 const PRODUCT_VIEWPORT = { width: 960, height: 480 };
-const SEARCH_VIEWPORT = { width: 1120, height: 430 };
+const SEARCH_VIEWPORT = { width: 760, height: 430 };
 
 /** A box on a page, in its CSS pixels. */
 export interface PageBox {

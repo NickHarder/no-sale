@@ -1,6 +1,7 @@
 /**
  * The sale framing No Sale hides on the shops beside Amazon: Walmart, Target, Best Buy, eBay and
- * Etsy. Each selector was read from the shop's own pages, a search and a product page with a sale,
+ * Etsy. Each selector was read from the shop's own pages, a search and a product page with a sale
+ * (eBay's also from its deals, category and store pages, Etsy's from its home page),
  * on 2026-12-18
  * and again on 2026-12-22 (Etsy's only on the first); `tests/other-shops.test.ts` holds them against copies of that markup.
  *
@@ -81,7 +82,8 @@ const TARGET_PRICE_PAID =
 const BEST_BUY_PRICE_PAID = "[data-testid='price-block-customer-price']";
 
 /** eBay's price paid: a search card's, a listing's. */
-const EBAY_PRICE_PAID = ".su-item-card__price, .s-item__price, [data-testid='x-price-primary']";
+const EBAY_PRICE_PAID =
+  ".su-item-card__price, .s-item__price, [data-testid='x-price-primary'], .dne-itemtile-price, .bsig__price--displayprice, .str-item-card__property-displayPrice";
 
 /** Etsy's price paid: a card's sale price, a listing's price. */
 const ETSY_PRICE_PAID = ".lc-price:not(.search-collage-promotion-price), .wt-text-title-larger";
@@ -240,11 +242,12 @@ const BEST_BUY: ShopFramingRules = {
   textRules: [
     {
       name: "bestbuy-deal-badge",
-      candidateSelector: "[data-testid='badge-container'], [data-testid='price-block-badging']",
-      framingWordsPattern: /\b(deals?|sale|clearance|price drop|\d+% off)\b/i,
+      candidateSelector:
+        "[data-testid='badge-container'], [data-testid='price-block-badging'], button:has(> [data-testid='price-block-badging-with-modal'])",
+      framingWordsPattern: /\b(deals?|sale|clearance|price drop|doorbusters?|\d+% off)\b/i,
       reach: "itself",
       reason:
-        'A card\'s "Trending Deal" badge, or the "Last Minute Deal" over a price; "Best Selling" and "New" are the same element, and stay.',
+        'A card\'s "Trending Deal" badge, or the "Last Minute Deal" or "Doorbuster" over a price, with the button that explains it; "Best Selling" and "New" are the same element, and stay.',
     },
   ],
 };
@@ -276,6 +279,42 @@ const EBAY: ShopFramingRules = {
       "ebay-listing-price-details-was-price",
       ".ux-labels-values[class*='x-price-trans']:has(.ux-textspans--STRIKETHROUGH)",
       'The "List price US $84.00 (69% off) -US $58.00" row of a listing\'s price details.',
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-listing-list-price",
+      ".x-price-transparency--discount:has(.ux-textspans--STRIKETHROUGH)",
+      'Another listing\'s "List price US $159.00 (53% off)" under the price; "Price details" stays.',
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-listing-list-price-help",
+      ".x-price-transparency--discount + .ux-bubble-help",
+      'The "ⓘ" that explains the list price no longer shown.',
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-deals-original-price",
+      ".dne-itemtile-original-price",
+      'The "$129.00 | 43% off" of a card on the deals pages, with its screen reader\'s copy.',
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-category-previous-price",
+      ".bsig:has(> .bsig__previousPrice)",
+      'The "Was: $1,589.00", or "$500.00 | 58% off", of a card on a category page.',
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-store-previous-price",
+      ".str-item-card__property-additionalPrice:has(.STRIKETHROUGH)",
+      "The struck-through price of a card in a seller's store.",
+    ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-photo-previous-price",
+      ".su-media__action ins + del",
+      "The struck-through price beside the price paid on a recommendation's photo.",
     ),
     {
       ...shopRule(
@@ -322,6 +361,12 @@ const ETSY: ShopFramingRules = {
       "etsy-card-original-price",
       ".search-collage-promotion-price:has(s)",
       'A card\'s struck-through "Original Price", its screen reader\'s copy and "(20% off)".',
+    ),
+    shopRule(
+      ETSY_PRICE_PAID,
+      "etsy-photo-original-price",
+      ".listing-card-price-badge .wt-text-strikethrough",
+      "The struck-through price beside the price paid on a photo of the home page.",
     ),
     shopRule(
       ETSY_PRICE_PAID,
