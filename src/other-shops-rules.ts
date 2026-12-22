@@ -1,7 +1,8 @@
 /**
  * The sale framing No Sale hides on the shops beside Amazon: Walmart, Target, Best Buy, eBay and
  * Etsy. Each selector was read from the shop's own pages, a search and a product page with a sale,
- * on 2026-12-18; `tests/other-shops.test.ts` holds them against copies of that markup.
+ * on 2026-12-18
+ * and again on 2026-12-22 (Etsy's only on the first); `tests/other-shops.test.ts` holds them against copies of that markup.
  *
  * Two kinds of rule:
  *
@@ -121,6 +122,12 @@ const WALMART: ShopFramingRules = {
     ),
     shopRule(
       WALMART_PRICE_PAID,
+      "walmart-sponsored-you-save-spoken",
+      "[data-test-id='gpt-price-flex-container'] > span:has(+ [data-test-id='gpt-dollar-saving-container'])",
+      "The screen reader's copy of a sponsored card's \"You save $10.00\", beside the visible one.",
+    ),
+    shopRule(
+      WALMART_PRICE_PAID,
       "walmart-product-was-price",
       "section[data-dca-ctx='pricingInformation'] div:has(> [data-seo-id='strike-through-price'])",
       'The product page\'s struck-through price, the screen reader\'s "was $149.00" and the "ⓘ" that explains it.',
@@ -167,6 +174,12 @@ const WALMART: ShopFramingRules = {
 const TARGET: ShopFramingRules = {
   pricePaidSelector: TARGET_PRICE_PAID,
   stylesheetRules: [
+    shopRule(
+      TARGET_PRICE_PAID,
+      "target-older-card-regular-price",
+      "[data-test='@web/Price/PriceAndPromoMinimal/StrikethroughRegPrice']",
+      'The "reg $69.99 Sale" under the price of the older card, which Target still draws in its rows of recommendations.',
+    ),
     shopRule(
       TARGET_PRICE_PAID,
       "target-product-regular-price",
@@ -227,11 +240,11 @@ const BEST_BUY: ShopFramingRules = {
   textRules: [
     {
       name: "bestbuy-deal-badge",
-      candidateSelector: "[data-testid='badge-container']",
+      candidateSelector: "[data-testid='badge-container'], [data-testid='price-block-badging']",
       framingWordsPattern: /\b(deals?|sale|clearance|price drop|\d+% off)\b/i,
       reach: "itself",
       reason:
-        'A card\'s "Trending Deal" or "Holiday Deal" badge; "Best Selling" and "New" are the same element, and stay.',
+        'A card\'s "Trending Deal" badge, or the "Last Minute Deal" over a price; "Best Selling" and "New" are the same element, and stay.',
     },
   ],
 };
@@ -258,6 +271,21 @@ const EBAY: ShopFramingRules = {
       "[data-testid='x-price-section'] [data-testid='x-additional-info'] > :has(.ux-textspans--STRIKETHROUGH)",
       'A listing\'s "Was US $104.60" and the "ⓘ" that explains it.',
     ),
+    shopRule(
+      EBAY_PRICE_PAID,
+      "ebay-listing-price-details-was-price",
+      ".ux-labels-values[class*='x-price-trans']:has(.ux-textspans--STRIKETHROUGH)",
+      'The "List price US $84.00 (69% off) -US $58.00" row of a listing\'s price details.',
+    ),
+    {
+      ...shopRule(
+        EBAY_PRICE_PAID,
+        "ebay-carousel-previous-price",
+        "[role='text']:has(> .sh-strikethrough)",
+        'The "previous price $129.95 51% off" of a card in a listing\'s carousels.',
+      ),
+      countsThePage: false,
+    },
   ],
   textRules: [
     {
@@ -266,6 +294,13 @@ const EBAY: ShopFramingRules = {
       framingWordsPattern: /^save (US )?\$[\d,.]+/i,
       reach: "itself",
       reason: 'A listing\'s "Save US $10.46 (10% off)" under the "was" price.',
+    },
+    {
+      name: "ebay-price-details-savings",
+      candidateSelector: "[class*='x-price-trans'] .ux-textspans",
+      framingWordsPattern: /^you save:? (US )?\$[\d,.]+/i,
+      reach: "itself",
+      reason: 'The "You save: US $60.08" under the total of a listing\'s price details.',
     },
     {
       name: "ebay-card-signal",

@@ -102,7 +102,7 @@ describe("the manifest", () => {
 
   it("describes No Sale in the family's voice, within the store's 132 characters", () => {
     expect(manifest.description).toBe(
-      "Hides “was” prices and % off on Amazon, Walmart, Target, Best Buy, eBay and Etsy, so you judge the price, not the discount.",
+      "Hides “was” prices and % off on Amazon, Walmart and four more, so you judge the price. Nothing leaves your browser.",
     );
     expect(String(manifest.description).length).toBeLessThanOrEqual(132);
   });

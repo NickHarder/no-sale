@@ -1,5 +1,6 @@
 /**
- * Copies of the sale markup of the shops beside Amazon, as read from their own pages on 2026-12-18:
+ * Copies of the sale markup of the shops beside Amazon, as read from their own pages on 2026-12-18
+ * and 2026-12-22:
  * a search card and a product page with a sale, for each of Walmart, Target, Best Buy, eBay and
  * Etsy, trimmed to the price, the framing and the badges beside them. Each says, by id, what No
  * Sale must hide and what it must keep. The unit tests read them in happy-dom
@@ -194,6 +195,56 @@ export const SHOP_PAGE_COPIES: readonly ShopPageCopy[] = [
       </div>`,
     hiddenIds: ["original", "share-off"],
     keptIds: ["title", "paid"],
+  },
+  {
+    shop: "walmart",
+    title: "a colour choice and a sponsored card, as a screen reader hears them",
+    bodyHtml: `
+      <div data-testid="desktop-variant-label-Sage"><span id="choice-spoken" class="ld_Ec">Sage, $59.00, was $69.00, Condition New</span><div><div><span id="choice-paid" data-testid="variant-tile-price-text-Sage" aria-hidden="true">$59.00</span><span id="choice-was" class="strike" aria-hidden="true">$69.00</span></div></div></div>
+      <div data-test-id="gpt-price-flex-container"><div id="paid" aria-hidden="true" data-test-id="gpt-main-price-display"><span class="f2 mr1">Now</span><span>$</span><span>59</span></div><span id="paid-spoken" class="ld_Ec">current price Now $59.00, Was $69.00</span><span id="save-spoken" class="ld_Ec">You save $10.00</span><div id="you-save" aria-hidden="true" data-test-id="gpt-dollar-saving-container">You save $10.00</div></div>`,
+    hiddenIds: ["choice-was", "save-spoken", "you-save"],
+    keptIds: ["choice-spoken", "choice-paid", "paid", "paid-spoken"],
+  },
+  {
+    shop: "target",
+    title: "the older card of a recommendations row, with reg and Sale under the price",
+    bodyHtml: `
+      <div data-test="@web/Price/PriceAndPromoMinimal"><div><span id="paid" class="h-text-red">$49.99</span></div><div id="reg" data-test="@web/Price/PriceAndPromoMinimal/StrikethroughRegPrice">reg <span class="h-text-line-through" data-test="strikethroughFormattedRegPrice">$69.99</span> <span data-test="strikethroughPriceMessage">Sale</span></div></div>`,
+    hiddenIds: ["reg"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "target",
+    title: "a card whose stock and buyer lines are written in two pieces",
+    bodyHtml: `
+      <div data-test="container-cdui-item-wrapper"><div id="price-line" data-test="text-quill"><span id="paid" data-test="text-quill-insert-0">$49.99</span><span data-test="text-quill-insert-1"> reg&nbsp;</span><span id="was" data-test="text-quill-insert-2">$69.99</span></div></div>
+      <div data-test="container-cdui-item-wrapper"><div id="left" data-test="text-quill"><span data-test="text-quill-insert-0">Only 2 left</span><span id="left-store" data-test="text-quill-insert-1"> at Springfield</span></div></div>
+      <div id="bought" data-test="cdui-marker-v2"><div data-test="text-quill"><span id="bought-count" data-test="text-quill-insert-0">10k+</span><span data-test="text-quill-insert-1"> bought in last month</span></div></div>
+      <div data-test="text-quill"><span id="in-stock" data-test="text-quill-insert-0">In stock</span><span data-test="text-quill-insert-1"> at Springfield</span></div>`,
+    hiddenIds: ["was", "left", "left-store", "bought", "bought-count"],
+    keptIds: ["price-line", "paid", "in-stock"],
+  },
+  {
+    shop: "bestbuy",
+    title: "a price with Last Minute Deal over it",
+    bodyHtml: `
+      <div data-testid="price-block-header"><div id="badge" data-testid="price-block-badging"><span data-testid="price-block-badging-text">Last Minute Deal</span></div></div>
+      <div id="paid" data-testid="price-block-customer-price"><span>$21.49</span></div>`,
+    hiddenIds: ["badge"],
+    keptIds: ["paid"],
+  },
+  {
+    shop: "ebay",
+    title: "a listing's price details, its watchers and a carousel card",
+    bodyHtml: `
+      <div id="list-row" data-testid="ux-labels-values" class="ux-labels-values x-price-transparency__row"><span class="ux-textspans">List price</span><div><span class="ux-textspans ux-textspans--SECONDARY ux-textspans--STRIKETHROUGH">US $84.00</span><span class="ux-textspans">(69% off) -US $58.00</span></div></div>
+      <div id="coupon-row" data-testid="ux-labels-values" class="ux-labels-values x-price-transparency__row"><span class="ux-textspans">Discounts</span><span class="ux-textspans">-US $2.08</span></div>
+      <div data-testid="ux-labels-values" class="ux-labels-values x-price-transparency__row"><span class="ux-textspans">Estimated total</span><span id="total" class="ux-textspans">US $23.92*</span><div><span id="you-save" class="ux-textspans ux-textspans--POSITIVE">You save: US $60.08</span></div></div>
+      <div id="want"><span class="ux-textspans ux-textspans--BOLD">People want this. </span><span class="ux-textspans">263 people are watching this.</span></div>
+      <div id="sold-today"><span class="ux-textspans">4 sold today</span></div>
+      <div><div><span id="card-paid" role="text">$64.00</span></div><div><span id="card-previous" role="text"><span class="sr-clipped">previous price</span><span class="sh-strikethrough sh-secondary">$129.95</span>&nbsp;<span class="sh-bold sh-secondary">51% off</span></span></div></div>`,
+    hiddenIds: ["list-row", "you-save", "want", "sold-today", "card-previous"],
+    keptIds: ["coupon-row", "total", "card-paid"],
   },
 ];
 

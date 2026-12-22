@@ -11,8 +11,8 @@
  * Natural Pet" does not.
  *
  * What is never hidden: an element that holds or is the price paid (the shop's own guard, as for
- * the sale framing), an element that holds a link, a button or a form field, and any line with a
- * money amount in it. Delivery cut-offs ("Order within 3 hrs 20 mins") stay: they say when the
+ * the sale framing), an element that holds a link, a button or a form field, a product's name or a
+ * review, and any line with a money amount in it. Delivery cut-offs ("Order within 3 hrs 20 mins") stay: they say when the
  * parcel comes, which the shopper needs.
  *
  * The content script marks what it finds with `URGENCY_ATTRIBUTE`, its value the line's kind; the
@@ -22,6 +22,7 @@
  */
 import { KEEP_LOW_STOCK_ATTRIBUTE, KEEP_PRESSURE_ATTRIBUTE } from "./pressure-settings.ts";
 import { type SaleFramingRule, SWITCHED_OFF_ATTRIBUTE } from "./sale-framing-rules.ts";
+import { shortWordsOf } from "./text-lines.ts";
 
 /** The mark the content script puts on a line it found to be pressure. */
 export const URGENCY_ATTRIBUTE = "data-no-sale-urgency";
@@ -29,13 +30,16 @@ export const URGENCY_ATTRIBUTE = "data-no-sale-urgency";
 /** A count as shops write it: "3", "1,200", "1K", "20+", "1.5K+". */
 const COUNT = String.raw`\d[\d,.]*\s?[kKmM]?\+?`;
 
+/** A unit of a countdown: "2h", "15 minutes". */
+const TIME_UNIT = "(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)";
+
 /** Each kind of pressure line, whole text from start to end, with why it goes. */
 export const URGENCY_PATTERNS: readonly { readonly name: string; readonly pattern: RegExp }[] = [
   {
     name: "low-stock",
     pattern: new RegExp(
-      String.raw`^(hurry[,!]? )?only ${COUNT} (left|remaining)( in stock)?( (and|but) in ${COUNT} (other )?(people'?s )?carts?)?([ .,(–—-]+((order|buy) (it )?soon|more on the way)\)?)*[.!]?$`,
-      "i",
+      String.raw`^(hurry[,!]? )?only ${COUNT} (left|remaining)( in stock)?( (and|but) in ${COUNT} (other )?(people'?s )?carts?)?( at [\p{L}\d .,'’&-]{2,60})?([ .,(–—-]+((order|buy) (it )?soon|more on the way)\)?)*[.!]?$`,
+      "iu",
     ),
   },
   {
@@ -47,7 +51,10 @@ export const URGENCY_PATTERNS: readonly { readonly name: string; readonly patter
   },
   {
     name: "sold-count",
-    pattern: new RegExp(String.raw`^${COUNT} (sold|claimed)[.!]?$|^\d{1,3}% claimed$`, "i"),
+    pattern: new RegExp(
+      String.raw`^${COUNT} (sold|claimed)( today)?[.!]?$|^\d{1,3}% claimed$`,
+      "i",
+    ),
   },
   {
     name: "in-carts",
@@ -59,30 +66,45 @@ export const URGENCY_PATTERNS: readonly { readonly name: string; readonly patter
   {
     name: "watching-now",
     pattern: new RegExp(
-      `^${COUNT} (people )?(are )?(viewing|looking at|watching)( this)?( (item|product|now|right now))*[.!]?$|^${COUNT} watch(ers|ed)( in the (past|last) (24 hours|day))?[.!]?$`,
+      `^(people want this[.!]? )?${COUNT} (people )?(are )?(viewing|looking at|watching)( this)?( (item|product|now|right now))*[.!]?$|^${COUNT} watch(ers|ed)( in the (past|last) (24 hours|day))?[.!]?$`,
       "i",
     ),
   },
   {
     name: "hurry-words",
     pattern:
-      /^(selling fast|going fast|almost gone|low stock|limited stock|last one|last chance|hurry( up)?|high demand|popular right now|limited quantit(y|ies)( available| left)?)[.!]*$/i,
+      /^(selling fast|going fast|almost gone|low stock|limited stock|last one|last chance|hurry( up)?|high demand|popular right now|people want this|limited quantit(y|ies)( available| left)?)[.!]*$/i,
   },
   {
     name: "deal-ends",
-    pattern:
-      /^((deal|sale|offer|price) )?ends in:? ?(\d+(:\d+)* ?(d|h|m|s|hrs?|mins?|secs?|days?|hours?|minutes?|seconds?)? ?)+$/i,
+    // Each later number needs its unit: with every part optional, a long run of digits a hostile
+    // listing writes would take the pattern minutes to refuse, and the page would hang.
+    pattern: new RegExp(
+      `^((deal|sale|offer|price) )?ends in:? ?\\d+(:\\d+)*( ?${TIME_UNIT})?([ ,]*\\d+ ?${TIME_UNIT})*$`,
+      "i",
+    ),
   },
 ];
 
 /** The elements whose whole words can be a pressure line: short lines of text, not containers. */
 const CANDIDATE_SELECTOR = "span, div, p, li, small, strong, b, em, i, font";
 
+/** A word every pressure line has in one piece: text without one is passed over unread. */
+const TELLING_WORD_PATTERN =
+  /left|remaining|bought|sold|purchased|claimed|cart|viewing|looking|watch|fast|gone|stock|last|hurry|demand|popular|limited|want this|ends/i;
+
 /** The longest line read: every pressure line is shorter; longer text is a description. */
 const LONGEST_LINE_CHARACTERS = 90;
 
 /** What a pressure line never holds: a way to act on the page. */
 const ACTIONABLE_SELECTOR = "a, button, input, select, textarea, [role='button']";
+
+/**
+ * Where a line is a name or someone's opinion, not the shop's hurry: a book called "Last Chance", a
+ * review that says "Almost gone!".
+ */
+const NAME_OR_REVIEW_SELECTOR =
+  "h1, h2, h3, h4, h5, h6, [role='heading'], [itemprop='name'], #productTitle, [data-automation-id='product-title'], [data-test*='product-title'], [class*='product-title'], [class*='card__title'], [data-hook*='review'], [itemprop='review']";
 
 /** Money in a line: a line that names a price is about the price, and stays. */
 const MONEY_PATTERN = /[$€£¥]\s?\d|\d\s?[$€£¥]|\bUS ?\$/;
@@ -121,41 +143,81 @@ export function urgencyKindOf(words: string): string | null {
   return matched?.name ?? null;
 }
 
-/** Return the words of an element, as a shopper reads them: spaces folded, ends trimmed. */
-function wordsOf(element: Element): string {
-  const words = (element.textContent ?? "").replace(/\s+/g, " ").trim();
-  return words;
+/** Say whether an element is, or holds, the price paid, or the empty place it will be written in. */
+function holdsPricePaid(element: Element, pricePaidSelector: string): boolean {
+  const pricesPaid = [
+    ...(element.matches(pricePaidSelector) ? [element] : []),
+    ...Array.from(element.querySelectorAll(pricePaidSelector)),
+  ];
+  // Target's price and the "10k+" of "10k+ bought in last month" are the same kind of piece: only
+  // the one with money in it, or nothing yet, is a price.
+  return pricesPaid.some((price) => {
+    const priceWords = (price.textContent ?? "").trim();
+    return priceWords === "" || MONEY_PATTERN.test(priceWords);
+  });
+}
+
+/** Say whether a pressure line can be hidden without hiding a price, a name or a control. */
+function isSafeToHide(element: Element, pricePaidSelector: string): boolean {
+  const isSafe =
+    element.matches(CANDIDATE_SELECTOR) &&
+    element.closest(ACTIONABLE_SELECTOR) === null &&
+    element.closest(NAME_OR_REVIEW_SELECTOR) === null &&
+    element.querySelector(ACTIONABLE_SELECTOR) === null &&
+    !holdsPricePaid(element, pricePaidSelector);
+  return isSafe;
+}
+
+/** A pressure line found in a page: the element to mark, and its line's kind. */
+export interface UrgencyLine {
+  readonly element: Element;
+  readonly kind: string;
+}
+
+/**
+ * Return the largest element around a piece of text whose whole words are one pressure line, so a
+ * line written in several pieces ("Only 2 left" and " at Springfield") goes whole.
+ */
+function largestLineAround(textPiece: Node, pricePaidSelector: string): UrgencyLine | null {
+  let largestLine: UrgencyLine | null = null;
+  let element = textPiece.parentElement;
+  while (element !== null) {
+    const words = shortWordsOf(element);
+    if (words === null) {
+      break;
+    }
+    const kind = urgencyKindOf(words);
+    if (kind !== null && isSafeToHide(element, pricePaidSelector)) {
+      largestLine = { element, kind };
+    }
+    element = element.parentElement;
+  }
+  return largestLine;
 }
 
 /**
  * Return the pressure lines in a page or a part of one, each once. An element that is or holds the
- * price paid, or holds a link, button or form field, is never returned.
+ * price paid, holds or is in a link, button or form field, or is a product's name, is never
+ * returned.
  *
  * @param root - The page, or an element added to it.
  * @param pricePaidSelector - The shop's price paid, which is never hidden.
  * @returns The elements to mark, each with its line's kind.
  */
-export function urgencyElements(
-  root: ParentNode,
-  pricePaidSelector: string,
-): { readonly element: Element; readonly kind: string }[] {
-  const rootMatches = root instanceof Element && root.matches(CANDIDATE_SELECTOR) ? [root] : [];
-  const candidates = [...rootMatches, ...Array.from(root.querySelectorAll(CANDIDATE_SELECTOR))];
-  const found = candidates.flatMap((candidate) => {
-    const textLength = candidate.textContent?.length ?? 0;
-    if (textLength === 0 || textLength > LONGEST_LINE_CHARACTERS * 3) {
-      return [];
+export function urgencyElements(root: Node, pricePaidSelector: string): UrgencyLine[] {
+  const page = root.ownerDocument ?? (root as Document);
+  const walker = page.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const lineByElement = new Map<Element, UrgencyLine>();
+  while (walker.nextNode() !== null) {
+    const pieceText = walker.currentNode.nodeValue ?? "";
+    // A pressure line is short; a longer piece is a description, or a script.
+    if (pieceText.length > LONGEST_LINE_CHARACTERS * 2 || !TELLING_WORD_PATTERN.test(pieceText)) {
+      continue;
     }
-    const kind = urgencyKindOf(wordsOf(candidate));
-    if (kind === null) {
-      return [];
+    const line = largestLineAround(walker.currentNode, pricePaidSelector);
+    if (line !== null) {
+      lineByElement.set(line.element, line);
     }
-    const isSafeToHide =
-      !candidate.matches(pricePaidSelector) &&
-      candidate.querySelector(pricePaidSelector) === null &&
-      candidate.querySelector(ACTIONABLE_SELECTOR) === null &&
-      candidate.closest(ACTIONABLE_SELECTOR) === null;
-    return isSafeToHide ? [{ element: candidate, kind }] : [];
-  });
-  return found;
+  }
+  return Array.from(lineByElement.values());
 }

@@ -88,6 +88,16 @@ describe("when there is a line", () => {
     expect(page.getElementById(OTHER_OFFER_LINE_ID)).toBeNull();
   });
 
+  it("draws none when the box's address would run a script or leave Amazon", () => {
+    for (const address of ["javascript:alert(1)", "https://example.com/gp/offer-listing/"]) {
+      const page = savedPage(NEW_ONLY_PAGE);
+      setOtherPrice(page, "$1.00");
+      page.getElementById("aod-ingress-link")?.setAttribute("href", address);
+      drawOtherOfferLine(page, true);
+      expect(page.getElementById(OTHER_OFFER_LINE_ID), address).toBeNull();
+    }
+  });
+
   it("draws none when the box is missing", () => {
     const page = savedPage(NEW_ONLY_PAGE);
     page.getElementById("aod-ingress-link")?.remove();

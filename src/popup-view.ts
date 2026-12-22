@@ -4,14 +4,17 @@
  * call, as the plan's phase 2 says. What is fixed: no money, no list of pages, and the time off only
  * while off.
  */
-import type { SwitchScope, SwitchState } from "./settings.ts";
+import type { SwitchState } from "./settings.ts";
+import { SHOP_DISPLAY_NAMES, type Shop } from "./shops.ts";
 
 /** Everything the popup draws. */
 export interface PopupView {
   readonly switchText: "On" | "Off";
   readonly isSwitchOn: boolean;
   readonly isSwitchReadable: boolean;
-  readonly scope: SwitchScope;
+  readonly shopLabel: string | null;
+  readonly isOnForShop: boolean;
+  readonly showsWhereItWorks: boolean;
   readonly offForText: string | null;
   readonly countText: string;
   readonly errorText: string | null;
@@ -70,12 +73,16 @@ function countText(pagesChangedCount: number | null): string {
  * @param switchState - The switch, or null when it could not be read.
  * @param pagesChangedCount - The count, or null when it could not be read.
  * @param nowMilliseconds - The time, as `Date.now()` gives it.
+ * @param shop - The shop of the page in front, or null when it is not one No Sale works on.
+ * @param shopsOff - The shops turned off one by one.
  * @returns What the popup draws.
  */
 export function popupView(
   switchState: SwitchState | null,
   pagesChangedCount: number | null,
   nowMilliseconds: number,
+  shop: Shop | null,
+  shopsOff: readonly Shop[],
 ): PopupView {
   const isSwitchReadable = switchState !== null;
   const isSwitchOn = switchState === null || switchState.isOn;
@@ -88,7 +95,11 @@ export function popupView(
     switchText: isSwitchOn ? "On" : "Off",
     isSwitchOn,
     isSwitchReadable,
-    scope: switchState?.scope ?? "every-shop",
+    // One switch at a time: with everything off, a shop's own switch would change nothing.
+    shopLabel:
+      shop !== null && isSwitchReadable && isSwitchOn ? `On ${SHOP_DISPLAY_NAMES[shop]}` : null,
+    isOnForShop: shop !== null && !shopsOff.includes(shop),
+    showsWhereItWorks: shop === null,
     offForText,
     countText: countText(pagesChangedCount),
     errorText: isSwitchReadable ? null : UNREADABLE_SWITCH_TEXT,

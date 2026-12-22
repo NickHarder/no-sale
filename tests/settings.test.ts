@@ -12,22 +12,20 @@ import {
   switchStateFrom,
   turnedOff,
   turnedOn,
-  withScope,
 } from "../src/settings.ts";
+import { shopsOffFrom, withShop } from "../src/shops-off.ts";
 
 const ONE_HOUR_MILLISECONDS = 3_600_000;
 
 describe("switchStateFrom", () => {
-  it("reads nothing stored as the first run: on, every shop, never turned off", () => {
+  it("reads nothing stored as the first run: on, never turned off", () => {
     expect(switchStateFrom(undefined)).toEqual(DEFAULT_SWITCH_STATE);
     expect(DEFAULT_SWITCH_STATE.isOn).toBe(true);
-    expect(DEFAULT_SWITCH_STATE.scope).toBe("every-shop");
   });
 
   it("reads a stored switch as it is", () => {
     const stored: SwitchState = {
       isOn: false,
-      scope: "amazon-alone",
       offSinceMilliseconds: 1_000,
       timesTurnedOff: 2,
       longestOffMilliseconds: 5_000,
@@ -35,8 +33,13 @@ describe("switchStateFrom", () => {
     expect(switchStateFrom(stored)).toEqual(stored);
   });
 
+  it("reads a switch an older version stored, with the scope it had", () => {
+    const olderSwitch = { ...turnedOff(DEFAULT_SWITCH_STATE, 5), scope: "every-shop" };
+    expect(switchStateFrom(olderSwitch)).toEqual(turnedOff(DEFAULT_SWITCH_STATE, 5));
+  });
+
   it("reads a value that is not a switch as unreadable, never as off", () => {
-    for (const notASwitch of ["off", 0, false, { isOn: "no" }, { isOn: false, scope: "mars" }]) {
+    for (const notASwitch of ["off", 0, false, { isOn: "no" }, { isOn: false }]) {
       expect(switchStateFrom(notASwitch)).toBeNull();
     }
   });
@@ -65,25 +68,42 @@ describe("turning the switch", () => {
     const offState = turnedOff(DEFAULT_SWITCH_STATE, 100);
     expect(turnedOff(offState, 900)).toEqual(offState);
   });
-
-  it("keeps where it applies when the scope changes", () => {
-    expect(withScope(DEFAULT_SWITCH_STATE, "amazon-alone").scope).toBe("amazon-alone");
-  });
 });
 
 describe("isOnForShop", () => {
-  it("is on for Amazon when the switch is on, whatever its scope", () => {
-    expect(isOnForShop(DEFAULT_SWITCH_STATE, "amazon")).toBe(true);
-    expect(isOnForShop(withScope(DEFAULT_SWITCH_STATE, "amazon-alone"), "amazon")).toBe(true);
+  it("is on for every shop while the switch is on and no shop is turned off", () => {
+    expect(isOnForShop(DEFAULT_SWITCH_STATE, [], "amazon")).toBe(true);
+    expect(isOnForShop(DEFAULT_SWITCH_STATE, [], "etsy")).toBe(true);
   });
 
-  it("is off for Amazon when the switch is off, whatever its scope", () => {
-    const offState = turnedOff(DEFAULT_SWITCH_STATE, 0);
-    expect(isOnForShop(offState, "amazon")).toBe(false);
-    expect(isOnForShop(withScope(offState, "amazon-alone"), "amazon")).toBe(false);
+  it("is off only for a shop turned off on its own", () => {
+    expect(isOnForShop(DEFAULT_SWITCH_STATE, ["amazon"], "amazon")).toBe(false);
+    expect(isOnForShop(DEFAULT_SWITCH_STATE, ["amazon"], "target")).toBe(true);
+  });
+
+  it("is off for every shop when the switch is off", () => {
+    expect(isOnForShop(turnedOff(DEFAULT_SWITCH_STATE, 0), [], "amazon")).toBe(false);
   });
 
   it("is on when the switch cannot be read: pages are changed as before", () => {
-    expect(isOnForShop(null, "amazon")).toBe(true);
+    expect(isOnForShop(null, [], "amazon")).toBe(true);
+  });
+});
+
+describe("the shops turned off one by one", () => {
+  it("reads nothing, or anything that is not a list, as none", () => {
+    for (const storedValue of [undefined, null, "amazon", { amazon: true }, 3]) {
+      expect(shopsOffFrom(storedValue)).toEqual([]);
+    }
+  });
+
+  it("drops names that are not a shop's", () => {
+    expect(shopsOffFrom(["etsy", "mars", 4, "amazon"])).toEqual(["amazon", "etsy"]);
+  });
+
+  it("turns one shop off and on again, leaving the others", () => {
+    const amazonOff = withShop(["etsy"], "amazon", false);
+    expect(amazonOff).toEqual(["amazon", "etsy"]);
+    expect(withShop(amazonOff, "amazon", true)).toEqual(["etsy"]);
   });
 });
