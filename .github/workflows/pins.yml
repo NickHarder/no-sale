@@ -31,5 +31,14 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: python3 scripts/kit_drift.py
+      # The kit's repository is private and this job's token reads only this one, so "could not tell"
+      # (exit 2) is a warning here; run `make kit-drift` where git is signed in. Behind (1) still fails.
+      - run: |
+          status=0
+          python3 scripts/kit_drift.py || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::the kit's releases cannot be read from here; run make kit-drift on a signed-in machine"
+            exit 0
+          fi
+          exit "$status"
         if: ${{ !cancelled() }}
