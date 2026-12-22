@@ -47,6 +47,11 @@ const PRESSURE_LINES: readonly (readonly [string, string])[] = [
   ["Deal ends in 2h 15m", "deal-ends"],
   ["Ends in 11 minutes", "deal-ends"],
   ["Only 2 left at Springfield", "low-stock"],
+  ["09 hours : 37 minutes : 29 seconds", "deal-ends"],
+  ["09hours:37minutes:29seconds", "deal-ends"],
+  ["03:days11:hours31:mins07secs", "deal-ends"],
+  ["Weekly Flash Deals end in", "deal-ends"],
+  ["Hurry! Today's Deals end in 11 hours 31 minutes 18 seconds", "deal-ends"],
   ["10k+ bought in last month", "bought-recently"],
   ["4 sold today", "sold-count"],
   ["People want this. 263 people are watching this.", "watching-now"],
@@ -54,6 +59,10 @@ const PRESSURE_LINES: readonly (readonly [string, string])[] = [
 
 /** Lines that are not pressure and must stay. */
 const LINES_THAT_STAY: readonly string[] = [
+  "30 seconds",
+  "Boils in 90 seconds",
+  "Ready in 1 hour 20 minutes",
+  "How our deals end",
   "In Stock",
   "Currently unavailable.",
   "Only Natural Pet Grain Free Dog Food",
