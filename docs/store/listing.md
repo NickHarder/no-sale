@@ -4,7 +4,7 @@ title: No Sale's Chrome Web Store listing and privacy practices
 description: Every field of the Chrome Web Store listing for No Sale, drafted to the family's brand guide, and the privacy practices tab field by field, ready to paste; the owner approves the words and submits.
 tags: [store, release]
 status: draft
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T17:09:50Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T17:24:32Z }
 sources:
   - id: manifest
     resource: ../../src/manifest.json
@@ -29,10 +29,10 @@ summary, then the closing line.*
 | Category | Shopping |
 | Language | English |
 | Icon | `src/icons/icon-128.png`, drawn from `src/icons/icon.svg` |
-| Screenshots (1280x800) | `store/images/screenshot-1-effect.png` (“Is it worth $49.99? That’s the only question.”, the product page with one price), `screenshot-2-before-after.png` (without and with, the cheaper-seller line under the price), `screenshot-3-search.png` (one price on every result), `screenshot-4-control.png` (switched off, the labels back), `screenshot-5-privacy.png` |
+| Screenshots (1280x800) | `store/images/screenshot-1-effect.png` (“Is it worth $49.99? That’s the only question.”, the product page with one price), `screenshot-2-before-after.png` (without and with, the cheaper-seller line under the price), `screenshot-3-search.png` (one price on every result), `screenshot-4-control.png` (switched off for one shop, the labels back), `screenshot-5-privacy.png` (four short facts) |
 | Small promo tile (440x280) | `store/images/promo-tile-440x280.png`, full bleed in terracotta, as Chrome asks for saturated tiles |
 | Marquee promo tile (1400x560) | `store/images/marquee-tile-1400x560.png` |
-| Promo video | `store/promo-trailer.mp4` (40 seconds, 1920x1080, music), uploaded to YouTube by the owner; the field takes its YouTube address. `store/promo-video.mp4` (15 seconds, 1280x720, music) is for X and LinkedIn, and `store/promo-short.mp4` (15 seconds, 1080x1920) for Shorts, Reels and TikTok. The trailer cites one study on screen: for every $1 added to a “was” price, shoppers paid about 77¢ more (Donald Ngwe, “Fake Discounts Drive Real Revenues in Retail”, Harvard Business School working paper 18-113, from a clothing brand's outlet-store sales) |
+| Promo video | `store/promo-trailer.mp4` (30 seconds, 1920x1080, music), uploaded to YouTube by the owner; the field takes its YouTube address. `store/promo-video.mp4` (15 seconds, 1280x720, music) is for X and LinkedIn, and `store/promo-short.mp4` (15 seconds, 1080x1920) for Shorts, Reels and TikTok. The trailer cites one study on screen: for every $1 added to a “was” price, shoppers paid about 77¢ more (Donald Ngwe, “Fake Discounts Drive Real Revenues in Retail”, Harvard Business School working paper 18-113, from a clothing brand's outlet-store sales) |
 | Support URL | https://nickharder.github.io/plot-armor-site/support.html#no-sale, the page the popup's "Report a problem" opens |
 | Privacy policy | https://nickharder.github.io/plot-armor-site/no-sale/privacy.html, a copy of `src/privacy.html`[^privacy-page] |
 
@@ -52,7 +52,8 @@ The “was” price is there to sell to you. No Sale hides it, so you ask one qu
 - Works on Amazon, Walmart, Target, Best Buy, eBay and Etsy.
 - Leaves the price you pay, coupons and offers for buying more exactly as the shop shows them.
 - On Amazon, says when another seller has the same item new for less than the default seller, with a link to the offers.
-- Switches off in one click, or with Alt+Shift+N, and open shop tabs change at once. Or turn it off for one shop alone.
+- Switches off in one click, everywhere or for one shop alone, and open shop tabs change at once. Alt+Shift+U opens the switch.
+- Prints a sale price in the shop's everyday ink, not in red or green.
 - Says the plain price to screen readers too.
 
 No Sale runs only on the six shops' pages. It reads a page's short lines inside your browser to

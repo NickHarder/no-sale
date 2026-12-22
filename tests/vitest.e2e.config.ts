@@ -14,5 +14,8 @@ export default defineConfig({
     fileParallelism: false,
     sequence: { concurrent: true },
     maxConcurrency: 3,
+    // Three browsers share CI's two processors, so a frame can come seconds late: a poll waits
+    // longer than vitest's one second. It still ends as soon as the page is right.
+    expect: { poll: { timeout: 10_000 } },
   },
 });

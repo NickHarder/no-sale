@@ -4,19 +4,18 @@
  * problem rather than the logo, with the family's brand codes (the icon in the corner from the
  * first frame, the subtract stroke and its sting, the shared end card):
  *
- * - `promo-trailer.mp4`: 40 seconds, 1920x1080, with music (`tools/promo-music.ts`), for the
- *   listing's YouTube video: a price dressed as a deal ("Good deal?", "The discount makes it feel
- *   like one."); the research on what a "was" price does to what shoppers pay, slow enough to
- *   read; the subtract, whose blade cuts the badge, the percentage, the "was" price and the
- *   countdown in two and lets the halves fall; one price, and the question
- *   that is left ("Is it worth $49.99 to you?") on the real extension's page; search results in
- *   six shops; the switch; the end card.
+ * - `promo-trailer.mp4`: 30 seconds, 1920x1080, with music (`tools/promo-music.ts`), for the
+ *   listing's YouTube video: a price being dressed as a deal ("Good deal?", "The discount makes it
+ *   feel like one."); the subtract, whose blade cuts the badge, the percentage, the "was" price and
+ *   the countdown in two and lets the halves fall; one price, and the question that is left ("Is it
+ *   worth $49.99 to you?") on the real extension's page; the research on what a "was" price does to
+ *   what shoppers pay, slow enough to read; search results in six shops; the end card.
  * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the deal, the
  *   subtract, the question, the end card.
  * - `promo-short.mp4`: the same 15 seconds upright, 1080x1920, for Shorts, Reels and TikTok.
  *
- * The deal card is drawn on the stage to match the demo product page; every picture of a page or
- * the popup is the real extension, built from this repository, on the made-up demo pages
+ * The deal card is drawn on the stage to match the demo product page; every picture of a page
+ * is the real extension, built from this repository, on the made-up demo pages
  * (`tools/promo-shots.ts`), so no shop's look, name or mark appears. Run after `npm run build`:
  *
  *     node tools/make-promo-videos.ts [--stills <directory>]
@@ -29,6 +28,7 @@ import { SHOP_DISPLAY_NAMES, SHOPS } from "../src/shops.ts";
 import { beatSeconds, type MusicPlan, promoMusicWav } from "./promo-music.ts";
 import { takePromoShots } from "./promo-shots.ts";
 import {
+  cameraMovedIn,
   cornerIconHtml,
   cornerIconShown,
   endCardAnimations,
@@ -37,10 +37,6 @@ import {
   type Filming,
   familyStageCss,
   film,
-  type PointerStop,
-  pointerPath,
-  pointerPresses,
-  pointerSvg,
   poppedIn,
   type StageAnimation,
   sceneShown,
@@ -106,7 +102,7 @@ const PROOF = {
 };
 
 /** The scenes, in order; a cut plays some of them. */
-const SCENE_NAMES = ["deal", "proof", "strip", "search", "control", "close"] as const;
+const SCENE_NAMES = ["deal", "strip", "proof", "search", "close"] as const;
 type SceneName = (typeof SCENE_NAMES)[number];
 
 /** A cut of the video: when each scene starts and ends, its stage, its size and its file. */
@@ -122,16 +118,15 @@ interface Cut {
 /** The trailer: the plan's beat sheet. */
 const TRAILER_CUT: Cut = {
   fileName: "promo-trailer.mp4",
-  totalSeconds: 40,
+  totalSeconds: 30,
   upright: false,
   scale: 1.5,
   sceneSeconds: {
-    deal: [0, 7],
-    proof: [7, 15],
-    strip: [15, 23],
-    search: [23, 28],
-    control: [28, 33],
-    close: [33, 40],
+    deal: [0, 4],
+    strip: [4, 11],
+    proof: [11, 18],
+    search: [18, 25],
+    close: [25, 30],
   },
 };
 
@@ -152,16 +147,17 @@ const UPRIGHT_CUT: Cut = {
   sceneSeconds: SHORT_SCENES,
 };
 
-/** The deal scene's moments, in seconds from its start in the trailer. */
-const DEAL_MOMENTS = { question: 0.05, ring: 2.8, feel: 2.8 } as const;
-/** The strip scene's moments: the subtract, the question, the real page. */
-const STRIP_MOMENTS = { subtract: 0.5, question: 1.9, realPage: 5.0 } as const;
+/** The deal scene's moments, in seconds from its start: the pitch is put on, piece by piece. */
+const DEAL_MOMENTS = { badge: 0.4, off: 0.7, was: 1.0, timer: 1.3, feel: 2.2, ring: 2.5 } as const;
+/** The strip scene's moments, in the trailer: the subtract, the question, the real page. */
+const STRIP_MOMENTS = { subtract: 0.6, question: 1.8, realPage: 4.2, camera: 5.2 } as const;
 
 /** The music: F major, its parts on the trailer's cuts; D minor under the deal. */
 function musicPlanOf(cut: Cut): MusicPlan {
   const strip = cut.sceneSeconds.strip ?? [0, 0];
   const close = cut.sceneSeconds.close ?? [cut.totalSeconds, cut.totalSeconds];
-  const pace = (strip[1] - strip[0]) / 9;
+  const trailerStrip = TRAILER_CUT.sceneSeconds.strip ?? strip;
+  const pace = (strip[1] - strip[0]) / (trailerStrip[1] - trailerStrip[0]);
   const subtractAt = strip[0] + STRIP_MOMENTS.subtract * pace;
   return {
     totalSeconds: cut.totalSeconds,
@@ -250,9 +246,11 @@ function beforeAndAfter(
 ): string {
   const shownWidth = widthPixels * place.scale;
   return `<div class="at window" id="${idPrefix}-window" style="left:${place.left}px;top:${place.top}px;width:${shownWidth}px">
+    <div id="${idPrefix}-camera" style="position:relative">
     <img src="${dataAddressOf(before, "image/png")}" style="display:block;width:${shownWidth}px" alt="">
     <img class="at" id="${idPrefix}-after" src="${dataAddressOf(after, "image/png")}" style="left:0;top:0;width:${shownWidth}px;clip-path:inset(0 100% 0 0)" alt="">
     <div class="at" id="${idPrefix}-sweep" style="top:0;left:0;bottom:0;width:6px;background:${BRIGHT_ACCENT_COLOR};box-shadow:0 0 24px ${BRIGHT_ACCENT_COLOR};opacity:0"></div>
+    </div>
     <span class="label pop" id="${idPrefix}-label-before" style="background:#8a8f98">Without No Sale</span>
     <span class="label pop" id="${idPrefix}-label-after" style="background:${ACCENT_COLOR}">With No Sale</span>
   </div>`;
@@ -304,34 +302,37 @@ interface Layout {
   readonly width: number;
   readonly height: number;
   readonly captionTop: number;
-  readonly captionSize: number;
   readonly card: { left: number; top: number; scale: number };
   /** The real product page, cropped to its panel and enlarged, under the question. */
-  readonly realPage: { left: number; top: number; scale: number };
+  readonly realPage: { left: number; top: number; scale: number; cropHeight: number };
 }
 
 const DEAL_CARD_SIZE = { width: 820, height: 440 };
 const PANEL = shots.productPanelBox;
-const PANEL_CROP = { x: PANEL.x - 24, y: PANEL.y - 20, width: PANEL.width + 48, height: 330 };
+const PANEL_CROP = { x: PANEL.x - 24, y: PANEL.y - 20, width: PANEL.width + 72 };
 
 const WIDE_LAYOUT: Layout = {
   width: stageSize.width,
   height: stageSize.height,
   captionTop: 64,
-  captionSize: 60,
   card: { left: (stageSize.width - DEAL_CARD_SIZE.width * 1.15) / 2, top: 168, scale: 1.15 },
-  realPage: { left: (stageSize.width - PANEL_CROP.width * 1.45) / 2, top: 180, scale: 1.45 },
+  realPage: {
+    left: (stageSize.width - PANEL_CROP.width * 2) / 2,
+    top: 180,
+    scale: 2,
+    cropHeight: 240,
+  },
 };
 const UPRIGHT_LAYOUT: Layout = {
   width: uprightStageSize.width,
   height: uprightStageSize.height,
   captionTop: 190,
-  captionSize: 64,
   card: { left: 40, top: 360, scale: 1 },
   realPage: {
     left: (uprightStageSize.width - PANEL_CROP.width * 1.25) / 2,
-    top: 520,
+    top: 430,
     scale: 1.25,
+    cropHeight: 412,
   },
 };
 
@@ -357,19 +358,11 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
   const caption = (id: string, text: string, extraStyle = ""): string =>
     `<div class="at centered caption pop" id="${id}" style="top:${layout.captionTop}px;${extraStyle}">${text}</div>`;
   const searchPlace = { left: 136, top: 190, scale: 0.9 };
-  const popupScale = POPUP_SCALE;
-  const popupPlace = { left: 1280 - 110 - shots.popupSize.width * popupScale, top: 190 };
-  const smallProductPlace = { left: 90, top: 330, scale: 0.5 };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(REPOSITORY_ROOT)}
   ${familyStageCss(layout.width, layout.height)}
-  .caption { font-size: ${layout.captionSize}px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; padding: 0 40px; }
-  .sub { font-size: 27px; font-weight: 500; color: ${MUTED_COLOR}; line-height: 1.35; padding: 0 40px; }
-  .window { border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 24px 60px rgba(40, 36, 28, .22); }
   .label { position: absolute; top: 14px; right: 14px; padding: 7px 16px; border-radius: 999px; font-size: 19px; font-weight: 700; color: #fff; }
   .ring { position: absolute; left: -12px; top: -8px; right: -12px; bottom: -8px; border: 5px solid ${ACCENT_COLOR}; border-radius: 12px; opacity: 0; box-shadow: 0 0 0 8px rgba(242, 184, 160, .6); }
-  .pointer { position: absolute; left: 0; top: 0; opacity: 0; z-index: 10; }
-  .pointer svg { display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
   .deal-card { width: ${DEAL_CARD_SIZE.width}px; height: ${DEAL_CARD_SIZE.height}px; background: #fff; border-radius: 20px; display: flex; gap: 36px; padding: 34px; box-shadow: 0 24px 60px rgba(40, 36, 28, .22); font-family: system-ui, sans-serif; color: #1f2328; }
   .deal-card.upright { width: 640px; height: auto; flex-direction: column; gap: 26px; }
   .deal-card.upright .deal-photo { width: 572px; height: 300px; }
@@ -412,8 +405,8 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
     ${dealCardHtml("strip", card.left, card.top, card.scale, upright)}
     ${subtractStrokeHtml("strip-stroke", BRAND, subtractBox(layout, upright))}
     ${caption("strip-question", "Now: is it worth $49.99 to you?")}
-    <div class="at window pop" id="strip-real" style="left:${realPage.left}px;top:${realPage.top}px;width:${PANEL_CROP.width * realPage.scale}px;height:${PANEL_CROP.height * realPage.scale}px">
-      <img alt="" src="${dataAddressOf(shots.productWith, "image/png")}" style="position:absolute;left:${-PANEL_CROP.x * realPage.scale}px;top:${-PANEL_CROP.y * realPage.scale}px;width:${PRODUCT_WIDTH_PIXELS * realPage.scale}px">
+    <div class="at window pop" id="strip-real" style="left:${realPage.left}px;top:${realPage.top}px;width:${PANEL_CROP.width * realPage.scale}px;height:${realPage.cropHeight * realPage.scale}px">
+      <div id="strip-camera" style="position:absolute;inset:0"><img alt="" src="${dataAddressOf(shots.productWith, "image/png")}" style="position:absolute;left:${-PANEL_CROP.x * realPage.scale}px;top:${-PANEL_CROP.y * realPage.scale}px;width:${PRODUCT_WIDTH_PIXELS * realPage.scale}px"></div>
       <span class="label" style="top:auto;bottom:14px;background:${ACCENT_COLOR}">With No Sale</span>
     </div>
     ${caption("strip-only", "That\u2019s the only question.")}
@@ -427,40 +420,24 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
     ${beforeAndAfter("search", shots.searchWithout, shots.searchWith, searchPlace, SEARCH_WIDTH_PIXELS)}
     <div class="at centered sub pop" id="search-sub" style="top:${searchPlace.top + 412}px">${SHOPS_LINE}.</div>
   </div>
-
-  <div class="scene" id="control">
-    <div class="at" style="left:90px;top:120px;width:620px">
-      <div class="caption pop" id="control-caption" style="padding:0">Want the labels back?<br>One click.</div>
-    </div>
-    <div class="at window" style="left:${smallProductPlace.left}px;top:${smallProductPlace.top}px;width:${PRODUCT_WIDTH_PIXELS * smallProductPlace.scale}px">
-      <img src="${dataAddressOf(shots.productWith, "image/png")}" style="display:block;width:100%" alt="">
-      <img class="at" id="control-page-off" src="${dataAddressOf(shots.productSwitchedOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
-    </div>
-    <img class="at window" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px" alt="">
-    <img class="at window" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px;opacity:0" alt="">
-    <div class="at sub pop" id="control-sub" style="left:${smallProductPlace.left}px;top:${smallProductPlace.top + 262}px;width:700px;font-size:24px;padding:0">Open tabs change at once. Turn it back on the same way.</div>
-  </div>`
+`
   }
 
   ${endCardHtml(BRAND, upright)}
 
-  <div class="pointer" id="pointer"><div id="pointer-press">${pointerSvg}</div></div>
   <div class="at" style="left:0;right:0;bottom:0;height:10px;background:${ACCENT_COLOR};z-index:20"></div>
 </body></html>`;
 }
 
-/** The control scene's pointer target: the popup's switch, on the wide stage. */
-const POPUP_SCALE = 1.3;
-const SWITCH_ON_STAGE = {
-  x: 1280 - 110 - shots.popupSize.width * POPUP_SCALE + shots.switchCentre.x * POPUP_SCALE,
-  y: 190 + shots.switchCentre.y * POPUP_SCALE,
-};
+/** The price once it is alone: at the left of the card, where the percentage was, and larger. */
+const PRICE_ALONE_TRANSFORM = "translate(-127px, 40px) scale(1.35)";
+
+/** Where the camera goes in on the real page: the price, in percent of the crop. */
+const PRICE_FOCUS = { x: 6, y: 42 } as const;
 
 /** Every animation of a cut. A scene's moments are seconds from its start in the trailer. */
 function animationsOf(cut: Cut): StageAnimation[] {
   const animations: StageAnimation[] = [];
-  const pointerStops: PointerStop[] = [{ at: 0, x: 1300, y: 760, shown: false }];
-  const pointerPressSeconds: number[] = [];
   const closeStart = cut.sceneSeconds.close?.[0] ?? cut.totalSeconds;
   animations.push(cornerIconShown(closeStart));
   for (const sceneName of SCENE_NAMES) {
@@ -473,12 +450,15 @@ function animationsOf(cut: Cut): StageAnimation[] {
     const at = (trailerOffsetSeconds: number): number => startSeconds + trailerOffsetSeconds * pace;
     animations.push(sceneShown(`#${sceneName}`, startSeconds, endSeconds, cut.totalSeconds));
     if (sceneName === "deal") {
-      animations.push(
-        shownBetween("#deal-question", at(DEAL_MOMENTS.question), at(DEAL_MOMENTS.feel)),
-      );
+      // The price is there from the first frame; then the shop puts its pitch on, piece by piece.
+      animations.push(shownBetween("#deal-question", startSeconds, at(DEAL_MOMENTS.feel)));
+      animations.push(slammedIn("#deal-badge", at(DEAL_MOMENTS.badge)));
+      animations.push(slammedIn("#deal-off", at(DEAL_MOMENTS.off)));
+      animations.push(slammedIn("#deal-was", at(DEAL_MOMENTS.was)));
+      animations.push(slammedIn("#deal-timer", at(DEAL_MOMENTS.timer)));
       animations.push(shownBetween("#deal-feel", at(DEAL_MOMENTS.feel), endSeconds + 1));
-      animations.push(poppedIn("#deal-ring", at(DEAL_MOMENTS.ring) + 0.3, "scale(1.3)"));
-      animations.push(...tickAnimations("deal", startSeconds, 7));
+      animations.push(poppedIn("#deal-ring", at(DEAL_MOMENTS.ring), "scale(1.3)"));
+      animations.push(...tickAnimations("deal", startSeconds, 4));
     }
     if (sceneName === "proof") {
       // Slow enough to read: the dollar, a beat, the cents, then the claim and its source.
@@ -506,59 +486,35 @@ function animationsOf(cut: Cut): StageAnimation[] {
         selector: "#strip-price",
         keyframes: [
           { at: subtractAt + 0.6, transform: "none", easing: "cubic-bezier(.2,.8,.2,1)" },
-          { at: subtractAt + 1.1, transform: "translateY(40px) scale(1.35)" },
+          { at: subtractAt + 1.1, transform: PRICE_ALONE_TRANSFORM },
         ],
       });
-      const trailerCut = !cut.upright && cut.totalSeconds === TRAILER_CUT.totalSeconds;
-      const questionEnd = trailerCut ? at(STRIP_MOMENTS.realPage) : endSeconds + 1;
-      animations.push(shownBetween("#strip-question", at(STRIP_MOMENTS.question), questionEnd));
-      if (!trailerCut) continue;
+      const realPageAt = at(STRIP_MOMENTS.realPage);
       animations.push(
-        shownBetween("#strip-card", at(0), at(STRIP_MOMENTS.realPage) + 0.25, 0.001),
-        poppedIn("#strip-real", at(STRIP_MOMENTS.realPage), "translateY(30px) scale(.97)"),
-        poppedIn("#strip-only", at(STRIP_MOMENTS.realPage) + 0.2),
+        shownBetween("#strip-question", at(STRIP_MOMENTS.question), realPageAt),
+        shownBetween("#strip-card", startSeconds, realPageAt + 0.25, 0.001),
+        poppedIn("#strip-real", realPageAt, "translateY(30px) scale(.97)"),
+        poppedIn("#strip-only", realPageAt + 0.2),
+        // Then the camera goes in on the price, the one number left on the real page.
+        cameraMovedIn(
+          "#strip-camera",
+          at(STRIP_MOMENTS.camera),
+          endSeconds - 0.2,
+          PRICE_FOCUS,
+          1.06,
+        ),
       );
     }
     if (sceneName === "search") {
       animations.push(shownOnCut("#search-caption", at(0)));
       animations.push(shownOnCut("#search-window", at(0)));
       animations.push(...sweepAnimations("search", at(1.8), SEARCH_WIDTH_PIXELS * 0.9));
-      animations.push(poppedIn("#search-sub", at(3.0)));
-    }
-    if (sceneName === "control") {
-      animations.push(shownOnCut("#control-caption", at(0)));
-      const clickSeconds = at(2.2);
-      pointerStops.push(
-        { at: at(0.8), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: false },
-        { at: at(0.9), x: SWITCH_ON_STAGE.x - 140, y: SWITCH_ON_STAGE.y + 260, shown: true },
-        {
-          at: clickSeconds - 0.3,
-          x: SWITCH_ON_STAGE.x + 16,
-          y: SWITCH_ON_STAGE.y + 2,
-          shown: true,
-        },
-        {
-          at: endSeconds - 0.001,
-          x: SWITCH_ON_STAGE.x + 16,
-          y: SWITCH_ON_STAGE.y + 2,
-          shown: true,
-        },
-        { at: endSeconds, x: SWITCH_ON_STAGE.x + 16, y: SWITCH_ON_STAGE.y + 2, shown: false },
-      );
-      pointerPressSeconds.push(clickSeconds);
-      animations.push(
-        shownBetween("#control-popup-off", clickSeconds + 0.05, endSeconds + 1, 0.12),
-      );
-      animations.push(shownBetween("#control-page-off", clickSeconds + 0.4, endSeconds + 1, 0.25));
-      animations.push(poppedIn("#control-sub", clickSeconds + 0.9));
+      animations.push(poppedIn("#search-sub", at(3.2)));
+      animations.push(cameraMovedIn("#search-camera", at(3.8), at(5.6), { x: 5, y: 82 }, 1.56));
     }
     if (sceneName === "close") {
       animations.push(...endCardAnimations(startSeconds, BRAND.detail !== null));
     }
-  }
-  animations.push(pointerPath("#pointer", pointerStops));
-  if (pointerPressSeconds.length > 0) {
-    animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
   }
   return animations;
 }

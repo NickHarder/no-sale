@@ -126,6 +126,10 @@ class ExtensionWorldMissingError extends Error {
   override readonly name = "ExtensionWorldMissingError";
 }
 
+/** The shops' own classes that print a reduced price in red or green. */
+const SALE_COLOURS_STYLE =
+  "<style>.green { color: #2a8703 } @layer shop { .h-text-red { color: #c00 !important } } .wt-text-slime { color: #258635 }</style>";
+
 /**
  * Serve every saved page at its Amazon address and every copy of another shop's markup at its
  * shop's address, and abort every other request.
@@ -137,7 +141,7 @@ async function serveSavedPages(context: BrowserContext): Promise<void> {
   const shopCopyByAddress = new Map(
     SHOP_PAGE_COPIES.map((copy, copyIndex) => [
       shopPageCopyAddress(copyIndex),
-      `<!doctype html><html><head><title>${copy.title}</title></head><body>${copy.bodyHtml}</body></html>`,
+      `<!doctype html><html><head><title>${copy.title}</title>${SALE_COLOURS_STYLE}</head><body>${copy.bodyHtml}</body></html>`,
     ]),
   );
   await context.route("**/*", async (route) => {
@@ -444,6 +448,24 @@ describe("the toolbar switch, end to end (EV-08)", () => {
   });
 });
 
+describe("the keyboard shortcut, end to end", () => {
+  it("is the one the welcome page names, and Chrome gives it", async ({ expect }) => {
+    const context = await openChromium(true);
+    try {
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+      const shortcutNow = (): Promise<string | undefined> =>
+        worker.evaluate(async () => (await chrome.commands.getAll())[0]?.shortcut);
+      const welcome = await context.newPage();
+      await welcome.goto(new URL("welcome.html", worker.url()).href);
+      const keysNamed = (await welcome.locator("kbd").allTextContents()).join("+");
+      // Chrome drops a suggested key it keeps for itself without a word: Alt+Shift+N was one.
+      await expect.poll(shortcutNow).toBe(keysNamed);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
 describe("a switch the popup cannot read, end to end (EV-08)", () => {
   it("looks disabled as well as being disabled", async ({ expect }) => {
     const saleSavedPage = savedPages().find((savedPage) => savedPage.hasSale);
@@ -598,6 +620,19 @@ describe("the shops beside Amazon, end to end", () => {
         }
         for (const keptId of copy.keptIds) {
           expect(await isShown(keptId), `${label}, ${keptId}`).toBe(true);
+        }
+        for (const inkId of copy.inkIds ?? []) {
+          const [redShare, greenShare] = await page.evaluate((id) => {
+            const price = document.getElementById(id);
+            return price === null
+              ? []
+              : (getComputedStyle(price).webkitTextFillColor.match(/\d+/g) ?? []);
+          }, inkId);
+          expect(redShare, `${label}, ${inkId} is neither red nor green`).toBeDefined();
+          expect(
+            Math.abs(Number(redShare) - Number(greenShare)),
+            `${label}, ${inkId} is neither red nor green`,
+          ).toBeLessThan(5);
         }
       }
     } finally {
@@ -802,6 +837,32 @@ describe("a shop that writes its page late, end to end", () => {
         })
         .toBe("Price $79.98");
       expect(await countAfterWaiting(context, page, 1), "counted though it came late").toBe(1);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("the price a screen reader says on Amazon, end to end", () => {
+  it("names no sale while the page is still loading", async ({ expect }) => {
+    const context = await openChromium(true);
+    try {
+      const slowPageAddress = "https://www.amazon.com/dp/B0SLOWPAGE";
+      await context.route(slowPageAddress, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><html><head><title>Slow</title></head><body>
+            <span id="apex-pricetopay-accessibility-label"> $89.97 with 25 percent savings </span>
+            <img alt="" src="https://www.amazon.com/never-answers.png"></body></html>`,
+        }),
+      );
+      // The picture is never answered, so the page never finishes loading.
+      await context.route("https://www.amazon.com/never-answers.png", () => undefined);
+      const page = await context.newPage();
+      await page.goto(slowPageAddress, { waitUntil: "domcontentloaded" });
+      const spokenPrice = page.locator("#apex-pricetopay-accessibility-label");
+      await expect.poll(async () => (await spokenPrice.textContent())?.trim()).toBe("$89.97");
+      expect(await page.evaluate(() => document.readyState)).toBe("interactive");
     } finally {
       await context.close();
     }
