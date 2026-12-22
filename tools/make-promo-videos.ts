@@ -26,7 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHOP_DISPLAY_NAMES, SHOPS } from "../src/shops.ts";
 import { beatSeconds, type MusicPlan, promoMusicWav } from "./promo-music.ts";
-import { takePromoShots } from "./promo-shots.ts";
+import { type PageBox, takePromoShots } from "./promo-shots.ts";
 import {
   cameraMovedIn,
   cornerIconHtml,
@@ -184,9 +184,8 @@ function musicPlanOf(cut: Cut): MusicPlan {
 
 const shots = await takePromoShots();
 
-/** The product page's width in CSS pixels (960), and the search page's (1120). */
+/** The product page's width in CSS pixels (960). */
 const PRODUCT_WIDTH_PIXELS = pictureWidthOf(shots.productWith) / 2;
-const SEARCH_WIDTH_PIXELS = pictureWidthOf(shots.searchWith) / 2;
 
 /**
  * The deal card: the demo product's photo, name and price, dressed the way shops dress a sale
@@ -236,19 +235,21 @@ function tickAnimations(prefix: string, startSeconds: number, tickCount: number)
   }));
 }
 
-/** A page before and after, the after revealed by a sweep from the left. */
+/** Part of a page before and after, enlarged, the after revealed by a sweep from the left. */
 function beforeAndAfter(
   idPrefix: string,
   before: Buffer,
   after: Buffer,
   place: { left: number; top: number; scale: number },
-  widthPixels: number,
+  crop: PageBox,
 ): string {
-  const shownWidth = widthPixels * place.scale;
-  return `<div class="at window" id="${idPrefix}-window" style="left:${place.left}px;top:${place.top}px;width:${shownWidth}px">
-    <div id="${idPrefix}-camera" style="position:relative">
-    <img src="${dataAddressOf(before, "image/png")}" style="display:block;width:${shownWidth}px" alt="">
-    <img class="at" id="${idPrefix}-after" src="${dataAddressOf(after, "image/png")}" style="left:0;top:0;width:${shownWidth}px;clip-path:inset(0 100% 0 0)" alt="">
+  const shownWidth = crop.width * place.scale;
+  const shownHeight = crop.height * place.scale;
+  const pictureStyle = `position:absolute;left:${-crop.x * place.scale}px;top:${-crop.y * place.scale}px;width:${(pictureWidthOf(before) / 2) * place.scale}px`;
+  return `<div class="at window" id="${idPrefix}-window" style="left:${place.left}px;top:${place.top}px;width:${shownWidth}px;height:${shownHeight}px">
+    <div id="${idPrefix}-camera" style="position:absolute;inset:0">
+    <img src="${dataAddressOf(before, "image/png")}" style="${pictureStyle}" alt="">
+    <div class="at" id="${idPrefix}-after" style="inset:0;overflow:hidden;clip-path:inset(0 100% 0 0)"><img src="${dataAddressOf(after, "image/png")}" style="${pictureStyle}" alt=""></div>
     <div class="at" id="${idPrefix}-sweep" style="top:0;left:0;bottom:0;width:6px;background:${BRIGHT_ACCENT_COLOR};box-shadow:0 0 24px ${BRIGHT_ACCENT_COLOR};opacity:0"></div>
     </div>
     <span class="label pop" id="${idPrefix}-label-before" style="background:#8a8f98">Without No Sale</span>
@@ -311,6 +312,24 @@ const DEAL_CARD_SIZE = { width: 820, height: 440 };
 const PANEL = shots.productPanelBox;
 const PANEL_CROP = { x: PANEL.x - 24, y: PANEL.y - 20, width: PANEL.width + 72 };
 
+/**
+ * The first two results, from the foot of their photos to their "was" prices, large from the first
+ * frame, so the deal badges are read before No Sale takes them away.
+ */
+const SEARCH_CARDS = shots.searchCardsBox;
+const SEARCH_CROP_HEIGHT = 226;
+const SEARCH_CROP: PageBox = {
+  x: SEARCH_CARDS.x - 12,
+  y: SEARCH_CARDS.y + SEARCH_CARDS.height + 8 - SEARCH_CROP_HEIGHT,
+  width: SEARCH_CARDS.width + 24,
+  height: SEARCH_CROP_HEIGHT,
+};
+const SEARCH_PLACE = {
+  left: (stageSize.width - SEARCH_CROP.width * 1.7) / 2,
+  top: 182,
+  scale: 1.7,
+};
+
 const WIDE_LAYOUT: Layout = {
   width: stageSize.width,
   height: stageSize.height,
@@ -357,7 +376,6 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
   const { card, realPage } = layout;
   const caption = (id: string, text: string, extraStyle = ""): string =>
     `<div class="at centered caption pop" id="${id}" style="top:${layout.captionTop}px;${extraStyle}">${text}</div>`;
-  const searchPlace = { left: 136, top: 190, scale: 0.9 };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(REPOSITORY_ROOT)}
   ${familyStageCss(layout.width, layout.height)}
@@ -417,8 +435,8 @@ function stageHtmlOf(layout: Layout, upright: boolean): string {
       ? ""
       : `<div class="scene" id="search">
     ${caption("search-caption", `Every result. ${SHOP_COUNT_WORD[0]?.toUpperCase()}${SHOP_COUNT_WORD.slice(1)} shops.`)}
-    ${beforeAndAfter("search", shots.searchWithout, shots.searchWith, searchPlace, SEARCH_WIDTH_PIXELS)}
-    <div class="at centered sub pop" id="search-sub" style="top:${searchPlace.top + 412}px">${SHOPS_LINE}.</div>
+    ${beforeAndAfter("search", shots.searchWithout, shots.searchWith, SEARCH_PLACE, SEARCH_CROP)}
+    <div class="at centered sub pop" id="search-sub" style="top:${SEARCH_PLACE.top + SEARCH_CROP.height * SEARCH_PLACE.scale + 28}px">${SHOPS_LINE}.</div>
   </div>
 `
   }
@@ -508,9 +526,11 @@ function animationsOf(cut: Cut): StageAnimation[] {
     if (sceneName === "search") {
       animations.push(shownOnCut("#search-caption", at(0)));
       animations.push(shownOnCut("#search-window", at(0)));
-      animations.push(...sweepAnimations("search", at(1.8), SEARCH_WIDTH_PIXELS * 0.9));
-      animations.push(poppedIn("#search-sub", at(3.2)));
-      animations.push(cameraMovedIn("#search-camera", at(3.8), at(5.6), { x: 5, y: 82 }, 1.56));
+      animations.push(
+        ...sweepAnimations("search", at(2.4), SEARCH_CROP.width * SEARCH_PLACE.scale),
+      );
+      animations.push(poppedIn("#search-sub", at(3.8)));
+      animations.push(cameraMovedIn("#search-camera", at(4.0), at(6.8), { x: 50, y: 60 }, 1.03));
     }
     if (sceneName === "close") {
       animations.push(...endCardAnimations(startSeconds, BRAND.detail !== null));
