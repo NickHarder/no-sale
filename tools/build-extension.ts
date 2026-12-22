@@ -18,6 +18,7 @@ import { join } from "node:path";
 
 import { rolldown } from "rolldown";
 
+import { saleColourStylesheetText } from "../src/sale-colour-rules.ts";
 import { stylesheetText } from "../src/sale-framing-rules.ts";
 import { stylesheetFileName, stylesheetRulesForShop } from "../src/shop-rules.ts";
 import { SHOPS } from "../src/shops.ts";
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
   for (const shop of SHOPS) {
     writeFileSync(
       join(BUILT_EXTENSION_FOLDER, stylesheetFileName(shop)),
-      stylesheetText(stylesheetRulesForShop(shop)),
+      stylesheetText(stylesheetRulesForShop(shop)) + saleColourStylesheetText(shop),
     );
   }
   await bundleScript("content-script.ts", "content-script.js");
