@@ -32,13 +32,23 @@ const DEMO_PAGE_FILE_BY_ADDRESS = new Map([
 const PRODUCT_VIEWPORT = { width: 960, height: 480 };
 const SEARCH_VIEWPORT = { width: 1120, height: 430 };
 
+/** A box on a page, in its CSS pixels. */
+export interface PageBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** The pictures, as PNG bytes at twice their CSS pixels. */
 export interface PromoShots {
   readonly productWith: Buffer;
   readonly searchWithout: Buffer;
   readonly searchWith: Buffer;
   /** The product's title, price and details on the product page, as a box, to crop to. */
-  readonly productPanelBox: { x: number; y: number; width: number; height: number };
+  readonly productPanelBox: PageBox;
+  /** The first two results on the search page without No Sale, as one box, to crop to. */
+  readonly searchCardsBox: PageBox;
 }
 
 /** Thrown when the extension does not act on the demo page, so no video is made without it. */
@@ -106,6 +116,16 @@ export async function takePromoShots(): Promise<PromoShots> {
   const productPanelBox = await plainProduct.page.locator("#ppd").boundingBox();
   if (productPanelBox === null) throw new ExtensionNotActingError("The demo page has no #ppd.");
   const plainSearch = await pictureOfDemoPage(plainContext, DEMO_SEARCH_ADDRESS, SEARCH_VIEWPORT);
+  const searchCards = plainSearch.page.locator("[data-component-type='s-search-result']");
+  const firstCardBox = await searchCards.nth(0).boundingBox();
+  const secondCardBox = await searchCards.nth(1).boundingBox();
+  if (firstCardBox === null || secondCardBox === null) {
+    throw new ExtensionNotActingError("The demo search page has fewer than two results.");
+  }
+  const searchCardsBox: PageBox = {
+    ...firstCardBox,
+    width: secondCardBox.x + secondCardBox.width - firstCardBox.x,
+  };
   await plainContext.close();
 
   const extensionContext = await openChromium(true);
@@ -130,6 +150,7 @@ export async function takePromoShots(): Promise<PromoShots> {
       searchWithout: plainSearch.picture,
       searchWith: searchWith.picture,
       productPanelBox,
+      searchCardsBox,
     };
   } finally {
     await extensionContext.close();
